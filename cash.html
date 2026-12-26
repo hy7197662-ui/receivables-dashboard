@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Cash book</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cashbook.css">
+<style>
+/* Cash book only page (Yasin 26 Dec 2026): for cash staff who sign in with their own email; holds no receivables data. */
+html,body{background:#fff;color:#111827;color-scheme:light}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif}
+.cb-bar{background:linear-gradient(100deg,#0E0E2C,#2B2A8F);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.cb-bar b{font-size:1.15rem}.cb-bar a{color:#dfe0ff;font-size:.9rem}
+.rx-app{padding:12px max(3vw,10px) 40px}
+.rx-card{background:#fff;border:1px solid #e4e6ef;border-radius:16px;padding:16px}
+</style>
+</head>
+<body>
+<header class="cb-bar"><b>Cash book</b><a href="./">Open the full dashboard</a></header>
+<div class="rx-app"></div>
+<script>window.CB_STANDALONE = true;</script>
+<script src="cashbook.js"></script>
+</body>
+</html>
