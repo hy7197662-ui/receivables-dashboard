@@ -23,7 +23,7 @@ const CB_CFG = {
   const addDay = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dmy = (s) => { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '-' + MN[+m - 1] + '-' + y.slice(2); };
-  const slug = (s) => s.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const slug = (s) => String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v12H3V6zm2 2v8h14V8H5zm7 1.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM6 9h2v2H6V9zm10 4h2v2h-2v-2z"/></svg>';
 
@@ -221,6 +221,8 @@ const CB_CFG = {
   }
   function draw() {
     if (!me) return;
+    if (!myCos().includes(co)) co = myCos()[0];
+    if (!co) { for (const t of ['day', 'count', 'book', 'all', 'set']) $('p-' + t).hidden = !(admin && t === 'set'); if (admin) { tab = 'set'; drawSet(); } return; }
     drawCtl(); drawKpis();
     for (const t of ['day', 'count', 'book', 'all', 'set']) $('p-' + t).hidden = t !== tab;
     sec.querySelectorAll('#cb-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
