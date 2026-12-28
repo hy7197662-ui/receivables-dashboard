@@ -134,3 +134,5 @@ html.cb-nocopy-bk .bk-body,html.cb-nocopy-bk .bk-card,html.cb-nocopy-rx section[
 /* Project clients limit (Yasin 28 Dec) */
 .cb-pjc{margin-top:4px}.cb-pjl{font-size:.8rem;color:#6b7280;width:100%}
 html.cb-pjlim #project-card .pj-b[data-t="List"],html.cb-pjlim #project-dd-list,html.cb-pjlim .fb-ph{display:none!important}
+
+.cb-all{padding:2px 0 6px 24px!important;font-size:.85rem!important;color:#5B63F0}.cb-all b{font-weight:600}
