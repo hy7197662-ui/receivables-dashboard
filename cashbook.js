@@ -132,19 +132,19 @@ const CB_CFG = {
   // Yasin 28 Dec: company -> section -> rights. users/{uid}.perms {company: {section: letters}}; companies/rights (Cash book, used by
   // the Firestore rules) and sections/dash (dashboard) are derived from it when saving.
   const SEC2 = [['rx', 'Receivables'], ['ur', 'Un-recorded receipts'], ['bk', 'Bank accounts'], ['docs', 'Documents'], ['pj', 'Project'], ['cash', 'Cash book']];
-  const RT_ALL = [['a', 'Add entry'], ['e', 'Edit entry'], ['d', 'Delete entry'], ['b', 'Back-dated entries'], ['p', 'Print and export']];
-  const RT_CASH = RIGHTS;
+  const RT_ALL = [['v', 'View'], ['a', 'Add entry'], ['e', 'Edit entry'], ['d', 'Delete entry'], ['b', 'Back-dated entries'], ['p', 'Print and export']];
+  const RT_CASH = [['v', 'View']].concat(RIGHTS);
   const permsOf = (u) => {
-    if (u && u.perms && typeof u.perms === 'object') return u.perms;
+    if (u && u.perms && typeof u.perms === 'object') { if (u.permsV >= 2) return u.perms; const o = {}; for (const c in u.perms) { o[c] = {}; for (const k in u.perms[c]) o[c][k] = 'v' + u.perms[c][k]; } return o; }
     const o = {}, sc = secsOf(u), cs = (u && u.companies) || [];
-    (sc.length ? (cs.length ? cs : allCos()) : cs).forEach((c) => { o[c] = {}; sc.forEach((k) => { o[c][k] = 'p'; }); if (cs.includes(c)) o[c].cash = typeof ((u.rights || {})[c]) === 'string' ? u.rights[c] : OLD_RT; });
+    (sc.length ? (cs.length ? cs : allCos()) : cs).forEach((c) => { o[c] = {}; sc.forEach((k) => { o[c][k] = 'vp'; }); if (cs.includes(c)) o[c].cash = 'v' + (typeof ((u.rights || {})[c]) === 'string' ? u.rights[c] : OLD_RT); });
     return o;
   };
-  const coTree = (c, pm) => { const on = !!pm; pm = pm || {}; return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-secl">${SEC2.map(([k, t]) => { const so = typeof pm[k] === 'string', r = so ? pm[k] : (k === 'cash' ? NEW_RT : 'p'); return `<div class="cb-sr${so ? ' cb-on' : ''}"><label class="cb-sv"><input type="checkbox" data-s="${k}"${so ? ' checked' : ''}> ${t}</label><div class="cb-rr">${(k === 'cash' ? RT_CASH : RT_ALL).map(([x, l]) => `<label><input type="checkbox" data-rt="${x}"${r.includes(x) ? ' checked' : ''}> ${l}</label>`).join('')}</div></div>`; }).join('')}</div></div>`; };
+  const coTree = (c, pm) => { const on = !!pm; pm = pm || {}; return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-secl">${SEC2.map(([k, t]) => { const so = typeof pm[k] === 'string', r = so ? pm[k] : (k === 'cash' ? 'v' + NEW_RT : 'vp'); return `<div class="cb-sr${so ? ' cb-on' : ''}"><label class="cb-sv"><input type="checkbox" data-s="${k}"${so ? ' checked' : ''}> ${t}</label><div class="cb-rr">${(k === 'cash' ? RT_CASH : RT_ALL).map(([x, l]) => `<label><input type="checkbox" data-rt="${x}"${r.includes(x) ? ' checked' : ''}> ${l}</label>`).join('')}</div></div>`; }).join('')}</div></div>`; };
   const readPerms = (box) => {
     const perms = {}; box.querySelectorAll('.cb-cor').forEach((row) => { const i = row.querySelector('input[data-c]'); if (!i.checked) return; const o = {}; row.querySelectorAll('.cb-sr').forEach((sr) => { const si = sr.querySelector('input[data-s]'); if (si.checked) o[si.dataset.s] = [...sr.querySelectorAll('input[data-rt]:checked')].map((x) => x.dataset.rt).join(''); }); perms[i.dataset.c] = o; });
-    const companies = Object.keys(perms).filter((c) => typeof perms[c].cash === 'string'), rights = {}; companies.forEach((c) => { rights[c] = perms[c].cash; });
-    const sections = [...new Set(Object.values(perms).flatMap((o) => Object.keys(o).filter((k) => k !== 'cash')))];
+    const companies = Object.keys(perms).filter((c) => typeof perms[c].cash === 'string' && perms[c].cash.includes('v')), rights = {}; companies.forEach((c) => { rights[c] = perms[c].cash.replace('v', ''); });
+    const sections = [...new Set(Object.values(perms).flatMap((o) => Object.keys(o).filter((k) => k !== 'cash' && o[k].includes('v'))))];
     return { perms, companies, rights, sections, dash: sections.length > 0 };
   };
   let umode = false; // Users page = the Cash book card showing only the Users and Website login boxes
@@ -406,11 +406,11 @@ const CB_CFG = {
     
     if (!cos.length && !dash) { setMsg('nmsg', 'Tick a company and at least one section in it.', 1); return; }
     setMsg('nmsg', 'Creating…');
-    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || showId(e), companies: cos, rights, sections, perms, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ncos').innerHTML = ''; setMsg('nmsg', 'Created ' + showId(e) + (dash ? ' with ' + sections.length + ' dashboard section' + (sections.length > 1 ? 's' : '') : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the ' + (isId(e) ? 'user ID' : 'email') + ' and password.'); }
+    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || showId(e), companies: cos, rights, sections, perms, permsV: 2, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ncos').innerHTML = ''; setMsg('nmsg', 'Created ' + showId(e) + (dash ? ' with ' + sections.length + ' dashboard section' + (sections.length > 1 ? 's' : '') : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the ' + (isId(e) ? 'user ID' : 'email') + ' and password.'); }
     catch (x) {
       const gone = users.find((u) => u.deleted && u.email === e);
       if (/email-already/.test((x && x.code) || '') && gone) {
-        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || showId(e), companies: cos, rights, sections, perms, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ncos').innerHTML = ''; setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
+        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || showId(e), companies: cos, rights, sections, perms, permsV: 2, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ncos').innerHTML = ''; setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
         catch (y) { setMsg('nmsg', 'Not restored: ' + errText(y), 1); }
       } else setMsg('nmsg', /email-already/.test((x && x.code) || '') ? 'That email already has a login (see its card below).' : 'Not created: ' + errText(x), 1);
     }
@@ -422,7 +422,7 @@ const CB_CFG = {
       const { companies, rights, sections, dash, perms } = readPerms(card), active = card.querySelector('input[data-active]').checked, name = card.querySelector('input[data-name]').value.trim() || u.email;
       if (active && !companies.length && !dash) { m.textContent = 'Tick a company and a section in it, or untick "Can sign in".'; return; }
       m.textContent = 'Saving…';
-      try { await S.set('users/' + uid, { email: u.email, name, companies, rights, sections, perms, active, dash }); m.textContent = 'Saved'; } catch (x) { m.textContent = 'Not saved: ' + errText(x); }
+      try { await S.set('users/' + uid, { email: u.email, name, companies, rights, sections, perms, permsV: 2, active, dash }); m.textContent = 'Saved'; } catch (x) { m.textContent = 'Not saved: ' + errText(x); }
     } else if (b.hasAttribute('data-ureset')) {
       m.textContent = 'Sending…';
       if (isId(u.email)) { m.textContent = 'This login is a user ID with no email, so no reset link can be sent. If they forgot the password, delete this user and create a new user ID for them.'; return; }
