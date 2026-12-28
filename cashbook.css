@@ -124,3 +124,9 @@ html.cb-no-bk #bk-btn,html.cb-no-docs #rx-tabbar button[data-go="docs"],html.cb-
 /* Copy right per section: without it, copy buttons hide and text can't be selected */
 html.cb-nocopy-bk .bk-cp,html.cb-nocopy-bk .bk-all{display:none!important}
 html.cb-nocopy-bk .bk-body,html.cb-nocopy-bk .bk-card,html.cb-nocopy-rx section[data-tab]:not(#project-card):not(#docs-card):not(#cash-card),html.cb-nocopy-rx dialog,html.cb-nocopy-pj #project-card,html.cb-nocopy-docs #docs-card{-webkit-user-select:none;user-select:none}
+
+/* Users list: names only, one user's details open at a time (Yasin 28 Dec) */
+.cb-pc .cb-ph{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:4px 2px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.cb-pc .cb-ph b{font-size:15px}.cb-pc .cb-ph small{color:#6b7280}.cb-pc .cb-chv{display:inline-block;flex:none;margin:-4px 6px 0 auto;width:8px;height:8px;border:solid #5B63F0;border-width:0 2px 2px 0;transform:rotate(45deg)!important;transition:transform .2s}
+.cb-pc.cb-open .cb-chv{transform:rotate(-135deg)!important;margin-top:4px}
+.cb-pc:not(.cb-open) .cb-pbody{display:none}.cb-pc.cb-open .cb-pbody{margin-top:10px;border-top:1px solid #eee;padding-top:10px}
