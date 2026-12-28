@@ -130,3 +130,7 @@ html.cb-nocopy-bk .bk-body,html.cb-nocopy-bk .bk-card,html.cb-nocopy-rx section[
 .cb-pc .cb-ph b{font-size:15px}.cb-pc .cb-ph small{color:#6b7280}.cb-pc .cb-chv{display:inline-block;flex:none;margin:-4px 6px 0 auto;width:8px;height:8px;border:solid #5B63F0;border-width:0 2px 2px 0;transform:rotate(45deg)!important;transition:transform .2s}
 .cb-pc.cb-open .cb-chv{transform:rotate(-135deg)!important;margin-top:4px}
 .cb-pc:not(.cb-open) .cb-pbody{display:none}.cb-pc.cb-open .cb-pbody{margin-top:10px;border-top:1px solid #eee;padding-top:10px}
+
+/* Project clients limit (Yasin 28 Dec) */
+.cb-pjc{margin-top:4px}.cb-pjl{font-size:.8rem;color:#6b7280;width:100%}
+html.cb-pjlim #project-card .pj-b[data-t="List"],html.cb-pjlim #project-dd-list,html.cb-pjlim .fb-ph{display:none!important}
