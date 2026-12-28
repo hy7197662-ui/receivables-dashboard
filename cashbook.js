@@ -454,8 +454,26 @@ const CB_CFG = {
       catch (x) { const c2 = (x && x.code) || ''; m.textContent = /wrong-password|invalid-credential|invalid-login/.test(c2) ? 'The current password is wrong.' : /too-many/.test(c2) ? 'Too many tries. Wait a few minutes and try again.' : /weak-password/.test(c2) ? 'The new password is too weak. Use 6 or more characters.' : 'Not changed: ' + errText(x); }
     });
   }
+  // "Users" button on the front page (Yasin 28 Dec): right of the tiles, Home only, for the admin
+  // (admin = signed in with the admin email, or the page opened with the admin password, i.e. no email login).
+  function usersBtn() {
+    const bar = document.getElementById('rx-tabbar'); if (SOLO || !bar) return;
+    let col = document.getElementById('cb-ucol');
+    if (!col) {
+      col = document.createElement('div'); col.id = 'cb-ucol'; col.className = 'cb-ucol';
+      col.innerHTML = '<a href="#" role="button" class="cb-ubtn" id="cb-ubtn"><span>USERS</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-7 1.7-7 4v2h11.5a6.5 6.5 0 0 1 1-5.6A13 13 0 0 0 9 13zm10.4 2.3.9-.9-1.4-1.4-.9.9a3 3 0 0 0-1-.4V12h-2v1.5a3 3 0 0 0-1 .4l-.9-.9-1.4 1.4.9.9a3 3 0 0 0-.4 1H12v2h1.5c.1.4.2.7.4 1l-.9.9 1.4 1.4.9-.9c.3.2.6.3 1 .4V22h2v-1.5c.4-.1.7-.2 1-.4l.9.9 1.4-1.4-.9-.9c.2-.3.3-.6.4-1H22v-2h-1.5a3 3 0 0 0-.4-1zM17 19a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg></i></a>';
+      col.querySelector('a').addEventListener('click', (e) => {
+        e.preventDefault(); const cb = bar.querySelector('button[data-go="cash"]'); tab = 'set';
+        if (cb) cb.click(); if (me) draw();
+        setTimeout(() => { const t = document.getElementById('cb-ppl'); const box = t && t.closest('.cb-box'); (box || sec).scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+      });
+    }
+    if (col.parentNode !== bar) bar.append(col);
+    document.documentElement.classList.toggle('cb-isadm', !me || admin);
+  }
+  if (!SOLO) { usersBtn(); new MutationObserver(() => { const c = document.getElementById('cb-ucol'), b = document.getElementById('rx-tabbar'); if (b && c && c !== b.lastElementChild) b.append(c); }).observe(document.getElementById('rx-tabbar') || document.body, { childList: true }); }
   async function handle(u) {
-    { let hx = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email)); hx = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) {} admin = CB_CFG.adminHash.includes(hx); } if (me !== u) return; who();
+    { let hx = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email)); hx = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) {} admin = CB_CFG.adminHash.includes(hx); } if (me !== u) return; who(); usersBtn();
       if (!u) { gate('login'); return; }
       gate('in'); $('tset').hidden = !admin; if (!admin && tab === 'set') tab = 'day';
       subs.push(S.watchDoc('config/setup', (d) => { cfgMissing = !d; cfg = { companies: d && d.companies && d.companies.length ? [...d.companies] : DEF_CO.slice(), opening: Object.assign({}, (d && d.opening) || {}) }; draft = null; draw(); }, failed));

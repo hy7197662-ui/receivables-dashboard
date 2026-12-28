@@ -89,3 +89,14 @@
 
 /* show password eye (28 Dec) */
 .pw-w{position:relative;display:block}.pw-w input{padding-right:46px!important}.pw-eye{position:absolute!important;right:6px;top:50%;transform:translateY(-50%);width:36px!important;height:36px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#6b7280!important;box-shadow:none!important;cursor:pointer;display:grid;place-items:center}.pw-eye:hover{color:#2B2A8F!important}.pw-eye svg{width:20px;height:20px}
+
+/* front page Users button (28 Dec): admin only, Home only */
+.cb-ucol{display:none}
+html.cb-isadm #rx-tabbar.fb-on.fb-at-home .cb-ucol{display:flex;flex:0 0 auto;flex-direction:column;gap:10px}
+.cb-ubtn{display:flex;align-items:stretch;width:220px;height:64px;border-radius:999px;overflow:hidden;text-decoration:none;background:linear-gradient(180deg,#fff,#E9EAF2);box-shadow:0 8px 18px rgba(30,30,80,.22),inset 0 -3px 0 rgba(0,0,0,.06);transition:transform .15s}
+.cb-ubtn:hover{transform:translateY(-2px)}.cb-ubtn:active{transform:translateY(2px)}
+.cb-ubtn span{flex:1;display:flex;align-items:center;padding-left:24px;font:800 1.05rem/1 'Segoe UI',Arial,sans-serif;letter-spacing:.04em;color:#3a3a48}
+.cb-ubtn i{flex:0 0 76px;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,#F472B6,#BE185D);font-style:normal}
+.cb-ubtn i svg{width:30px;height:30px}
+@media(max-width:900px){html.cb-isadm #rx-tabbar.fb-on.fb-at-home .cb-ucol{width:100%;align-items:center}}
+.cb .pw-w,.cb-dlgb .pw-w{width:100%}.cb .pw-w input,.cb-dlgb .pw-w input{width:100%;box-sizing:border-box}
