@@ -86,3 +86,6 @@
 .cb-dlgb label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#374151;margin:0 0 10px}
 .cb-dlgb input{min-height:40px;padding:6px 10px;border:1px solid #c7cbe8;border-radius:10px;font-size:1rem}
 .cb-dlga{display:flex;gap:8px;margin-top:6px}.cb-dlgb .cb-msg{margin:10px 0 0;color:#b91c1c}
+
+/* show password eye (28 Dec) */
+.pw-w{position:relative;display:block}.pw-w input{padding-right:46px!important}.pw-eye{position:absolute!important;right:6px;top:50%;transform:translateY(-50%);width:36px!important;height:36px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#6b7280!important;box-shadow:none!important;cursor:pointer;display:grid;place-items:center}.pw-eye:hover{color:#2B2A8F!important}.pw-eye svg{width:20px;height:20px}

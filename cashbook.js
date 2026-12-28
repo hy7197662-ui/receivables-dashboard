@@ -30,6 +30,7 @@ const CB_CFG = {
   /* ---------- tab + panel ---------- */
   if (bar) bar.querySelectorAll('.rx-cash').forEach((b) => b.remove()); // older button that opened the separate Claude page
   const tb = document.createElement('button'); tb.type = 'button'; tb.dataset.go = 'cash'; tb.setAttribute('role', 'tab'); tb.setAttribute('aria-selected', 'false'); tb.innerHTML = ICON + '<span>Cash book</span>'; if (!SOLO) bar.append(tb);
+  function pwEyes(root){root.querySelectorAll('input[type=password]:not([data-eye])').forEach(function(i){i.setAttribute('data-eye','1');var w=document.createElement('span');w.className='pw-w';i.parentNode.insertBefore(w,i);w.appendChild(i);var b=document.createElement('button');b.type='button';b.className='pw-eye';b.title='Show password';b.setAttribute('aria-label','Show password');b.innerHTML="<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 5C6.5 5 2.7 9.1 1.5 12c1.2 2.9 5 7 10.5 7s9.3-4.1 10.5-7C21.3 9.1 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z\"/></svg>";b.addEventListener('click',function(){var s=i.type==='password';i.type=s?'text':'password';b.title=s?'Hide password':'Show password';b.setAttribute('aria-label',b.title);b.innerHTML=s?"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M2.3 3.7 3.7 2.3l18 18-1.4 1.4-3.2-3.2A11.6 11.6 0 0 1 12 19C6.5 19 2.7 14.9 1.5 12c.7-1.6 2-3.5 3.9-5L2.3 3.7zM7.5 9a4.5 4.5 0 0 0 6.1 6.1l-1.6-1.6a2.5 2.5 0 0 1-2.9-2.9L7.5 9zM12 5c5.5 0 9.3 4.1 10.5 7-.5 1.2-1.4 2.6-2.6 3.9l-3.5-3.5A4.5 4.5 0 0 0 11.6 7.5L9.2 5.4C10.1 5.1 11 5 12 5z\"/></svg>":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 5C6.5 5 2.7 9.1 1.5 12c1.2 2.9 5 7 10.5 7s9.3-4.1 10.5-7C21.3 9.1 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z\"/></svg>";});w.appendChild(b);});}
   const sec = document.createElement('section'); sec.className = 'rx-card cb' + (SOLO ? '' : ' rx-off'); sec.id = 'cash-card'; sec.dataset.tab = 'cash'; root.append(sec);
   sec.innerHTML = `<div class="cb-top"><div><h2>Cash book</h2><p>Daily cash receipts, payments, closing balance and cash count for every company.</p></div><div class="cb-who" id="cb-who"></div></div>
   <div id="cb-gate"></div>
@@ -74,7 +75,7 @@ const CB_CFG = {
       <div class="cb-box"><h3>Website login</h3><p class="cb-msg">Type the dashboard page password here once. Users ticked for the full dashboard then open the website with their own email and password, and never need this password. Only you and those users can read it.</p>
         <div class="cb-nu"><label>Dashboard page password<input id="cb-wpw" type="password" autocomplete="off"></label><button type="button" class="cb-btn cb-pri" id="cb-wsave">Save</button><span class="cb-msg" id="cb-wmsg"></span></div></div>
       <div class="cb-box"><h3>Users</h3><p class="cb-msg">Create a login for each cash person and choose which companies it is for. They sign in here with this email and password.</p>
-        <div class="cb-nu"><label>Name<input id="cb-nn" autocomplete="off"></label><label>Email<input id="cb-ne" type="email" autocomplete="off"></label><label>Password (min 6)<input id="cb-np" type="text" autocomplete="new-password"></label></div>
+        <div class="cb-nu"><label>Name<input id="cb-nn" autocomplete="off"></label><label>User ID or email<input id="cb-ne" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. ahmed"></label><label>Password (min 6)<input id="cb-np" type="text" autocomplete="new-password"></label></div>
         <label class="cb-dash"><input type="checkbox" id="cb-ndash"> Can also open the full receivables dashboard (all clients, bank accounts, projects)</label>
         <fieldset class="cb-nco"><legend>Cash book companies for this user</legend><div id="cb-ncos"></div></fieldset>
         <div class="cb-acts"><button type="button" class="cb-btn cb-pri" id="cb-nadd">Create user</button><span class="cb-msg" id="cb-nmsg"></span></div>
@@ -122,6 +123,7 @@ const CB_CFG = {
   const mayWrite = (c) => has(c, 'c');
   const live = (d) => admin || d === ymd(new Date()) || has(co, 'b'); // entries not dated today need the back-dated right
   const coRow = (c, on, r) => { r = typeof r === 'string' ? r : (on ? OLD_RT : NEW_RT); return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-rts">${RIGHTS.map(([k, t]) => `<label><input type="checkbox" data-rt="${k}"${r.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</div></div>`; };
+  pwEyes(sec); new MutationObserver(() => pwEyes(sec)).observe(sec, { childList: true, subtree: true });
   sec.addEventListener('change', (e) => { const i = e.target.closest('.cb-cor .cb-cv input[data-c]'); if (i) i.closest('.cb-cor').classList.toggle('cb-on', i.checked); });
   const readCos = (box) => { const companies = [], rights = {}; box.querySelectorAll('.cb-cor').forEach((row) => { const i = row.querySelector('input[data-c]'); if (i.checked) { companies.push(i.dataset.c); rights[i.dataset.c] = [...row.querySelectorAll('input[data-rt]:checked')].map((x) => x.dataset.rt).join(''); } }); return { companies, rights }; };
   const list = (c, k) => Object.values(V).filter((v) => v.company === c && v.cur === k).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0)));
@@ -143,7 +145,12 @@ const CB_CFG = {
     for (const v of Object.values(V)) if (v.company === c && v.no && v.no.startsWith(pre)) mx = Math.max(mx, parseInt(v.no.slice(pre.length)) || 0);
     return pre + String(mx + 1).padStart(4, '0');
   }
-  const myName = () => (prof && prof.name) || (me && me.email) || '';
+  // user IDs (Yasin 28 Dec): a login typed without '@' is stored in Firebase as <id>@user.cashbook (no real inbox, so no reset email)
+  const ID_DOM = '@user.cashbook';
+  const toLogin = (x) => { x = String(x || '').trim().toLowerCase(); return x.includes('@') ? x : x.replace(/[^a-z0-9._-]+/g, '') + ID_DOM; };
+  const showId = (e) => { e = String(e || ''); return e.endsWith(ID_DOM) ? e.slice(0, -ID_DOM.length) : e; };
+  const isId = (e) => String(e || '').endsWith(ID_DOM);
+  const myName = () => (prof && prof.name) || (me && showId(me.email)) || '';
 
   /* ---------- gate (sign in) ---------- */
   function gate(state, msg) {
@@ -151,9 +158,9 @@ const CB_CFG = {
     if (state === 'in') { g.innerHTML = ''; return; }
     if (state === 'off') { g.innerHTML = '<p class="cb-note">The Cash book is not connected to its secure storage yet. It will work here as soon as it is.</p>'; return; }
     if (state === 'load') { g.innerHTML = `<p class="cb-note">${esc(msg || 'Connecting…')}</p>`; return; }
-    g.innerHTML = `<form class="cb-login" id="cb-lf"><h3>Sign in to the Cash book</h3><label>Email<input id="cb-le" type="email" autocomplete="username" required></label><label>Password<input id="cb-lp" type="password" autocomplete="current-password" required></label><button class="cb-btn cb-pri">Sign in</button><button type="button" class="cb-link" id="cb-lr">Forgot password?</button><span class="cb-msg ${msg ? 'cb-err' : ''}" id="cb-lm">${esc(msg || '')}</span></form>`;
-    $('lf').addEventListener('submit', async (e) => { e.preventDefault(); $('lm').className = 'cb-msg'; $('lm').textContent = 'Signing in…'; try { await S.signIn($('le').value.trim(), $('lp').value); } catch (x) { $('lm').className = 'cb-msg cb-err'; $('lm').textContent = /invalid|wrong|not-found|credential/i.test(x && x.code || '') ? 'Email or password is wrong.' : 'Could not sign in. Try again.'; } });
-    $('lr').addEventListener('click', async () => { const e = $('le').value.trim(); if (!e) { $('lm').textContent = 'Type your email first.'; return; } try { await S.reset(e); $('lm').textContent = 'A reset link was sent to ' + e + '.'; } catch (x) { $('lm').textContent = 'Could not send the reset link.'; } });
+    g.innerHTML = `<form class="cb-login" id="cb-lf"><h3>Sign in to the Cash book</h3><label>User ID or email<input id="cb-le" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Password<input id="cb-lp" type="password" autocomplete="current-password" required></label><button class="cb-btn cb-pri">Sign in</button><button type="button" class="cb-link" id="cb-lr">Forgot password?</button><span class="cb-msg ${msg ? 'cb-err' : ''}" id="cb-lm">${esc(msg || '')}</span></form>`;
+    $('lf').addEventListener('submit', async (e) => { e.preventDefault(); $('lm').className = 'cb-msg'; $('lm').textContent = 'Signing in…'; try { await S.signIn(toLogin($('le').value), $('lp').value); } catch (x) { $('lm').className = 'cb-msg cb-err'; $('lm').textContent = /invalid|wrong|not-found|credential/i.test(x && x.code || '') ? 'Email or password is wrong.' : 'Could not sign in. Try again.'; } });
+    $('lr').addEventListener('click', async () => { const e = $('le').value.trim(); if (!e) { $('lm').textContent = 'Type your email first.'; return; } if (!e.includes('@')) { $('lm').textContent = 'A user ID has no email for a reset link. Ask the admin for a new login.'; return; } try { await S.reset(e); $('lm').textContent = 'A reset link was sent to ' + e + '.'; } catch (x) { $('lm').textContent = 'Could not send the reset link.'; } });
   }
   function who() {
     $('who').innerHTML = me ? `<span>Signed in as <b>${esc(myName())}</b>${admin ? ' · admin' : ''}</span><button type="button" class="cb-btn cb-sm" id="cb-pwb">Change password</button><button type="button" class="cb-btn cb-sm" id="cb-out">Sign out</button>` : '';
@@ -240,7 +247,7 @@ const CB_CFG = {
     $('obT').innerHTML = draft.companies.map((c) => `<tr><td>${esc(c)}</td>${CURS.map((k) => { const o = draft.opening[c + '|' + k] || {}; return `<td><input type="date" data-oc="${esc(c)}" data-ok="${k}" data-of="date" value="${esc(o.date || '')}"></td><td><input type="number" step="0.01" data-oc="${esc(c)}" data-ok="${k}" data-of="amount" value="${o.amount ?? ''}"></td>`; }).join('')}</tr>`).join('');
     { const o = readCos($('ncos')); $('ncos').innerHTML = allCos().map((c) => coRow(c, o.companies.includes(c), o.rights[c])).join(''); }
     const live = users.filter((u) => !u.deleted);
-    $('ppl').innerHTML = live.length ? live.map((u) => `<div class="cb-pc" data-uid="${esc(u.id)}"><header><label class="cb-un">Name<input data-name value="${esc(u.name || '')}" autocomplete="off"></label><small>${esc(u.email)}</small></header><label class="cb-act"><input type="checkbox" data-active${u.active !== false ? ' checked' : ''}> Can sign in</label><label class="cb-dash"><input type="checkbox" data-dash${u.dash ? ' checked' : ''}> Full receivables dashboard</label><div class="cb-cos">${allCos().map((c) => coRow(c, (u.companies || []).includes(c), (u.rights || {})[c])).join('')}</div><div class="cb-pa"><button type="button" class="cb-btn cb-sm cb-pri" data-usave>Save changes</button><button type="button" class="cb-btn cb-sm" data-ureset>Send password reset email</button><button type="button" class="cb-btn cb-sm cb-del" data-udel>Delete user</button></div><span class="cb-msg"></span></div>`).join('') : '<p class="cb-msg">No users yet.</p>';
+    $('ppl').innerHTML = live.length ? live.map((u) => `<div class="cb-pc" data-uid="${esc(u.id)}"><header><label class="cb-un">Name<input data-name value="${esc(u.name || '')}" autocomplete="off"></label><small>${isId(u.email) ? 'User ID: <b>' + esc(showId(u.email)) + '</b>' : esc(u.email)}</small></header><label class="cb-act"><input type="checkbox" data-active${u.active !== false ? ' checked' : ''}> Can sign in</label><label class="cb-dash"><input type="checkbox" data-dash${u.dash ? ' checked' : ''}> Full receivables dashboard</label><div class="cb-cos">${allCos().map((c) => coRow(c, (u.companies || []).includes(c), (u.rights || {})[c])).join('')}</div><div class="cb-pa"><button type="button" class="cb-btn cb-sm cb-pri" data-usave>Save changes</button><button type="button" class="cb-btn cb-sm" data-ureset>Send password reset email</button><button type="button" class="cb-btn cb-sm cb-del" data-udel>Delete user</button></div><span class="cb-msg"></span></div>`).join('') : '<p class="cb-msg">No users yet.</p>';
   }
   function draw() {
     if (!me) return;
@@ -369,17 +376,17 @@ const CB_CFG = {
     try { await S.set('config/setup', { companies: draft.companies, opening: op }); setMsg('smsg', 'Saved'); } catch (x) { setMsg('smsg', 'Not saved: ' + errText(x), 1); }
   });
   $('nadd').addEventListener('click', async () => {
-    const n = $('nn').value.trim(), e = $('ne').value.trim().toLowerCase(), p = $('np').value;
+    const n = $('nn').value.trim(), e = toLogin($('ne').value), p = $('np').value;
     const { companies: cos, rights } = readCos($('ncos'));
-    if (!e || p.length < 6) { setMsg('nmsg', 'Type an email and a password of 6 or more characters.', 1); return; }
+    if (!e || e === ID_DOM || e.startsWith('@') || p.length < 6) { setMsg('nmsg', 'Type a user ID (letters and numbers) or an email, and a password of 6 or more characters.', 1); return; }
     const dash = $('ndash').checked;
     if (!cos.length && !dash) { setMsg('nmsg', 'Tick at least one company, or the full dashboard.', 1); return; }
     setMsg('nmsg', 'Creating…');
-    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || e, companies: cos, rights, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'Created ' + e + (dash ? ' with the full dashboard' : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the email and password.'); }
+    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || showId(e), companies: cos, rights, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'Created ' + showId(e) + (dash ? ' with the full dashboard' : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the ' + (isId(e) ? 'user ID' : 'email') + ' and password.'); }
     catch (x) {
       const gone = users.find((u) => u.deleted && u.email === e);
       if (/email-already/.test((x && x.code) || '') && gone) {
-        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || e, companies: cos, rights, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
+        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || showId(e), companies: cos, rights, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
         catch (y) { setMsg('nmsg', 'Not restored: ' + errText(y), 1); }
       } else setMsg('nmsg', /email-already/.test((x && x.code) || '') ? 'That email already has a login (see its card below).' : 'Not created: ' + errText(x), 1);
     }
@@ -394,6 +401,7 @@ const CB_CFG = {
       try { await S.set('users/' + uid, { email: u.email, name, companies, rights, active, dash }); m.textContent = 'Saved'; } catch (x) { m.textContent = 'Not saved: ' + errText(x); }
     } else if (b.hasAttribute('data-ureset')) {
       m.textContent = 'Sending…';
+      if (isId(u.email)) { m.textContent = 'This login is a user ID with no email, so no reset link can be sent. If they forgot the password, delete this user and create a new user ID for them.'; return; }
       try { await S.reset(u.email); m.textContent = 'A link to set a new password was sent to ' + u.email + '.'; } catch (x) { m.textContent = 'Could not send: ' + errText(x); }
     } else if (b.hasAttribute('data-udel')) {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Delete ' + (u.name || u.email); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete user'; } }, 5000); return; }
@@ -431,8 +439,8 @@ const CB_CFG = {
   function chpw() {
     if (!S || !S.changePw || document.getElementById('cb-dlg')) return;
     const d = document.createElement('div'); d.id = 'cb-dlg'; d.className = 'cb-dlg';
-    d.innerHTML = `<form class="cb-dlgb"><h3>Change your password</h3><p>Signed in as ${esc(me ? me.email : '')}</p><label>Current password<input type="password" id="cb-pw0" autocomplete="current-password" required></label><label>New password (6 or more characters)<input type="password" id="cb-pw1" autocomplete="new-password" minlength="6" required></label><label>Type the new password again<input type="password" id="cb-pw2" autocomplete="new-password" minlength="6" required></label><div class="cb-dlga"><button type="submit" class="cb-btn cb-pri">Change password</button><button type="button" class="cb-btn" data-x>Cancel</button></div><p class="cb-msg" id="cb-pwm"></p></form>`;
-    document.body.append(d); const m = d.querySelector('#cb-pwm'); d.querySelector('#cb-pw0').focus();
+    d.innerHTML = `<form class="cb-dlgb"><h3>Change your password</h3><p>Signed in as ${esc(me ? showId(me.email) : '')}</p><label>Current password<input type="password" id="cb-pw0" autocomplete="current-password" required></label><label>New password (6 or more characters)<input type="password" id="cb-pw1" autocomplete="new-password" minlength="6" required></label><label>Type the new password again<input type="password" id="cb-pw2" autocomplete="new-password" minlength="6" required></label><div class="cb-dlga"><button type="submit" class="cb-btn cb-pri">Change password</button><button type="button" class="cb-btn" data-x>Cancel</button></div><p class="cb-msg" id="cb-pwm"></p></form>`;
+    document.body.append(d); pwEyes(d); const m = d.querySelector('#cb-pwm'); d.querySelector('#cb-pw0').focus();
     const close = () => d.remove();
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) close(); });
     d.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
