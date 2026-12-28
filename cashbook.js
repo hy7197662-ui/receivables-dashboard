@@ -95,6 +95,7 @@ const CB_CFG = {
       signIn: (e, p) => Au.signInWithEmailAndPassword(auth, e, p),
       signOut: () => Au.signOut(auth),
       reset: (e) => Au.sendPasswordResetEmail(auth, e),
+      changePw: async (cur, nw) => { const u = auth.currentUser; if (!u) throw new Error('not signed in'); await Au.reauthenticateWithCredential(u, Au.EmailAuthProvider.credential(u.email, cur)); await Au.updatePassword(u, nw); },
       watchDoc: (p, cb, err) => F.onSnapshot(F.doc(db, p), (s) => cb(s.exists() ? s.data() : null), err),
       watch: (c, co, cb, err) => F.onSnapshot(co ? F.query(F.collection(db, c), F.where('company', '==', co)) : F.collection(db, c), (s) => cb(docs(s)), err),
       set: (p, d) => F.setDoc(F.doc(db, p), d),
@@ -155,8 +156,12 @@ const CB_CFG = {
     $('lr').addEventListener('click', async () => { const e = $('le').value.trim(); if (!e) { $('lm').textContent = 'Type your email first.'; return; } try { await S.reset(e); $('lm').textContent = 'A reset link was sent to ' + e + '.'; } catch (x) { $('lm').textContent = 'Could not send the reset link.'; } });
   }
   function who() {
-    $('who').innerHTML = me ? `<span>Signed in as <b>${esc(myName())}</b>${admin ? ' · admin' : ''}</span><button type="button" class="cb-btn cb-sm" id="cb-out">Sign out</button>` : '';
-    if (me) $('out').addEventListener('click', () => S.signOut());
+    $('who').innerHTML = me ? `<span>Signed in as <b>${esc(myName())}</b>${admin ? ' · admin' : ''}</span><button type="button" class="cb-btn cb-sm" id="cb-pwb">Change password</button><button type="button" class="cb-btn cb-sm" id="cb-out">Sign out</button>` : '';
+    if (me) { $('out').addEventListener('click', () => S.signOut()); $('pwb').addEventListener('click', chpw); }
+    // also a button in the top bar (dashboard app bar, or the Cash book page header) while an email login is signed in
+    const bar = document.querySelector('.rx-appbar') || document.querySelector('.cb-bar'); let tb = document.getElementById('cb-pwtop');
+    if (me && bar && !tb && S && S.changePw) { tb = document.createElement('button'); tb.type = 'button'; tb.id = 'cb-pwtop'; tb.className = 'cb-pwtop'; tb.title = 'Change password'; tb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg><span>Change password</span>'; tb.addEventListener('click', chpw); const so = bar.querySelector('.rx-so'); if (so) bar.insertBefore(tb, so); else bar.append(tb); }
+    if (!me && tb) tb.remove();
   }
 
   /* ---------- drawing ---------- */
@@ -421,6 +426,24 @@ const CB_CFG = {
       unsub(); for (const k in coSubs) coSubs[k].forEach((f) => f()); coSubs = {}; V = {}; C = {}; draft = null; users = [];
       me = u; prof = null; admin = false; who();
       if (u) handle(u); else gate('login');
+    });
+  }
+  function chpw() {
+    if (!S || !S.changePw || document.getElementById('cb-dlg')) return;
+    const d = document.createElement('div'); d.id = 'cb-dlg'; d.className = 'cb-dlg';
+    d.innerHTML = `<form class="cb-dlgb"><h3>Change your password</h3><p>Signed in as ${esc(me ? me.email : '')}</p><label>Current password<input type="password" id="cb-pw0" autocomplete="current-password" required></label><label>New password (6 or more characters)<input type="password" id="cb-pw1" autocomplete="new-password" minlength="6" required></label><label>Type the new password again<input type="password" id="cb-pw2" autocomplete="new-password" minlength="6" required></label><div class="cb-dlga"><button type="submit" class="cb-btn cb-pri">Change password</button><button type="button" class="cb-btn" data-x>Cancel</button></div><p class="cb-msg" id="cb-pwm"></p></form>`;
+    document.body.append(d); const m = d.querySelector('#cb-pwm'); d.querySelector('#cb-pw0').focus();
+    const close = () => d.remove();
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) close(); });
+    d.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    d.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault(); const a = d.querySelector('#cb-pw0').value, b = d.querySelector('#cb-pw1').value, c = d.querySelector('#cb-pw2').value;
+      if (b.length < 6) { m.textContent = 'The new password needs 6 or more characters.'; return; }
+      if (b !== c) { m.textContent = 'The two new passwords are not the same.'; return; }
+      if (a === b) { m.textContent = 'The new password is the same as the current one.'; return; }
+      m.textContent = 'Changing…';
+      try { await S.changePw(a, b); m.textContent = 'Done. Use the new password next time you sign in.'; m.style.color = '#047857'; d.querySelector('button[type=submit]').hidden = true; d.querySelector('[data-x]').textContent = 'Close'; }
+      catch (x) { const c2 = (x && x.code) || ''; m.textContent = /wrong-password|invalid-credential|invalid-login/.test(c2) ? 'The current password is wrong.' : /too-many/.test(c2) ? 'Too many tries. Wait a few minutes and try again.' : /weak-password/.test(c2) ? 'The new password is too weak. Use 6 or more characters.' : 'Not changed: ' + errText(x); }
     });
   }
   async function handle(u) {

@@ -75,3 +75,14 @@
 #cb-ncos{display:block}
 .cb-cf{margin:2px 0 6px;font-size:.85rem;font-weight:600}
 .cb-cor input[type=checkbox],#cb-ndash,.cb-pc input[type=checkbox]{flex:none;width:18px;height:18px}
+
+/* change password (28 Dec) */
+.cb-pwtop{flex:none;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid rgba(255,255,255,.45);border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:600 .85rem/1 Inter,system-ui,sans-serif;cursor:pointer;margin-left:auto}
+.cb-pwtop:hover{background:rgba(255,255,255,.24)}.cb-pwtop svg{width:16px;height:16px}.rx-appbar .cb-pwtop+.rx-so{margin-left:8px}
+@media(max-width:600px){.cb-pwtop span{display:none}.cb-pwtop{padding:8px}}
+.cb-dlg{position:fixed;inset:0;z-index:2147483000;background:rgba(15,15,40,.45);display:grid;place-items:center;padding:16px}
+.cb-dlgb{background:#fff;color:#111827;border-radius:16px;padding:20px 22px;width:min(380px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:Inter,system-ui,sans-serif}
+.cb-dlgb h3{margin:0 0 4px;font-size:1.1rem}.cb-dlgb p{margin:0 0 10px;color:#6b7280;font-size:.85rem}
+.cb-dlgb label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#374151;margin:0 0 10px}
+.cb-dlgb input{min-height:40px;padding:6px 10px;border:1px solid #c7cbe8;border-radius:10px;font-size:1rem}
+.cb-dlga{display:flex;gap:8px;margin-top:6px}.cb-dlgb .cb-msg{margin:10px 0 0;color:#b91c1c}
