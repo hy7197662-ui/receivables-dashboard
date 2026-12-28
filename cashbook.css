@@ -100,3 +100,15 @@ html.cb-isadm #rx-tabbar.fb-on.fb-at-home .cb-ucol{display:flex;flex:0 0 auto;fl
 .cb-ubtn i svg{width:30px;height:30px}
 @media(max-width:900px){html.cb-isadm #rx-tabbar.fb-on.fb-at-home .cb-ucol{width:100%;align-items:center}}
 .cb .pw-w,.cb-dlgb .pw-w{width:100%}.cb .pw-w input,.cb-dlgb .pw-w input{width:100%;box-sizing:border-box}
+
+/* Users page (28 Dec): the Cash book card in users mode */
+.cb:not(.cb-umode) #cb-ubox,.cb:not(.cb-umode) #cb-wbox{display:none}
+.cb-umode #cb-app>:not(#cb-p-set){display:none!important}
+.cb-umode #cb-p-set>:not(#cb-ubox):not(#cb-wbox){display:none!important}
+.cb-sub{font-weight:700;font-size:.8rem;color:#2B2A8F;margin:8px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.cb-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:2px 14px}
+.cb-secs label{display:flex;gap:6px;align-items:center;font-size:.88rem;padding:3px 0}
+.cb-secs input{flex:none;width:18px;height:18px;min-height:0}
+/* sections not given to a signed-in user */
+html.cb-no-rx #rx-tabbar .fb-grp,html.cb-no-rx #rx-tabbar .fb-side{display:none!important}
+html.cb-no-bk #bk-btn,html.cb-no-docs #rx-tabbar button[data-go="docs"],html.cb-no-pj #rx-tabbar button[data-go="project"],html.cb-no-cash #rx-tabbar button[data-go="cash"]{display:none!important}
