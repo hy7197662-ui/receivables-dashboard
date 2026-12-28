@@ -72,12 +72,10 @@ const CB_CFG = {
       <div class="cb-box"><h3>Companies</h3><p class="cb-msg">One company per line, as it should print on vouchers.</p><textarea id="cb-sco"></textarea></div>
       <div class="cb-box"><h3>Opening balances</h3><p class="cb-msg">Cash in hand on the start date. Every later day's opening balance is worked out from this and the vouchers.</p><div class="cb-scroll"><table class="cb-t cb-ob"><thead><tr><th>Company</th><th>AED from date</th><th>AED amount</th><th>USD from date</th><th>USD amount</th></tr></thead><tbody id="cb-obT"></tbody></table></div></div>
       <div class="cb-acts"><button type="button" class="cb-btn cb-pri" id="cb-ssave">Save companies and opening balances</button><span class="cb-msg" id="cb-smsg"></span></div>
-      <div class="cb-box" id="cb-wbox"><h3>Website login</h3><p class="cb-msg">Type the dashboard page password here once. Users ticked for the full dashboard then open the website with their own email and password, and never need this password. Only you and those users can read it.</p>
-        <div class="cb-nu"><label>Dashboard page password<input id="cb-wpw" type="password" autocomplete="off"></label><button type="button" class="cb-btn cb-pri" id="cb-wsave">Save</button><span class="cb-msg" id="cb-wmsg"></span></div></div>
+      <div class="cb-box" id="cb-wbox"><h3>Website keys</h3><p class="cb-msg">Each dashboard section has its own lock. A user only gets the keys of the sections ticked for them. The keys are saved here automatically when you open the dashboard with the admin password and are signed in on this page.</p><p class="cb-msg" id="cb-wmsg"></p><input id="cb-wpw" type="hidden"><button type="button" id="cb-wsave" hidden></button></div>
       <div class="cb-box" id="cb-ubox"><h3>Users</h3><p class="cb-msg">Create a login for each person and tick what they may open. They sign in on the website with this user ID (or email) and password.</p>
         <div class="cb-nu"><label>Name<input id="cb-nn" autocomplete="off"></label><label>User ID or email<input id="cb-ne" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. ahmed"></label><label>Password (min 6)<input id="cb-np" type="text" autocomplete="new-password"></label></div>
-        <fieldset class="cb-nco"><legend>Dashboard sections</legend><div class="cb-secs" id="cb-nsecs"></div></fieldset>
-        <fieldset class="cb-nco"><legend>Cash book: companies and rights</legend><div id="cb-ncos"></div></fieldset>
+        <fieldset class="cb-nco"><legend>Companies, sections and rights</legend><p class="cb-msg">Tick a company, then the sections it may open, then the rights in each section.</p><div id="cb-ncos"></div></fieldset>
         <div class="cb-acts"><button type="button" class="cb-btn cb-pri" id="cb-nadd">Create user</button><span class="cb-msg" id="cb-nmsg"></span></div>
         <div class="cb-ppl" id="cb-ppl"></div></div>
     </div>
@@ -124,13 +122,31 @@ const CB_CFG = {
   const live = (d) => admin || d === ymd(new Date()) || has(co, 'b'); // entries not dated today need the back-dated right
   const coRow = (c, on, r) => { r = typeof r === 'string' ? r : (on ? OLD_RT : NEW_RT); return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-rts">${RIGHTS.map(([k, t]) => `<label><input type="checkbox" data-rt="${k}"${r.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</div></div>`; };
   pwEyes(sec); new MutationObserver(() => pwEyes(sec)).observe(sec, { childList: true, subtree: true });
-  sec.addEventListener('change', (e) => { const i = e.target.closest('.cb-cor .cb-cv input[data-c]'); if (i) i.closest('.cb-cor').classList.toggle('cb-on', i.checked); });
+  sec.addEventListener('change', (e) => { const i = e.target.closest('.cb-cor .cb-cv input[data-c]'); if (i) i.closest('.cb-cor').classList.toggle('cb-on', i.checked); const j = e.target.closest('.cb-sr .cb-sv input[data-s]'); if (j) j.closest('.cb-sr').classList.toggle('cb-on', j.checked); });
   const readCos = (box) => { const companies = [], rights = {}; box.querySelectorAll('.cb-cor').forEach((row) => { const i = row.querySelector('input[data-c]'); if (i.checked) { companies.push(i.dataset.c); rights[i.dataset.c] = [...row.querySelectorAll('input[data-rt]:checked')].map((x) => x.dataset.rt).join(''); } }); return { companies, rights }; };
   // dashboard sections a user may open (Yasin 28 Dec: Users page for the whole dashboard)
   const SECS = [['rx', 'Receivables (Home totals, Clients, Companies, Statement)'], ['ur', 'Un-recorded receipts'], ['bk', 'Bank accounts'], ['docs', 'Documents'], ['pj', 'Project']];
   const secsOf = (u) => Array.isArray(u && u.sections) ? u.sections : (u && u.dash ? SECS.map((x) => x[0]) : []);
   const secRow = (on) => SECS.map(([k, t]) => `<label><input type="checkbox" data-sec="${k}"${on.includes(k) ? ' checked' : ''}> ${t}</label>`).join('');
   const readSecs = (box) => [...box.querySelectorAll('input[data-sec]:checked')].map((i) => i.dataset.sec);
+  // Yasin 28 Dec: company -> section -> rights. users/{uid}.perms {company: {section: letters}}; companies/rights (Cash book, used by
+  // the Firestore rules) and sections/dash (dashboard) are derived from it when saving.
+  const SEC2 = [['rx', 'Receivables'], ['ur', 'Un-recorded receipts'], ['bk', 'Bank accounts'], ['docs', 'Documents'], ['pj', 'Project'], ['cash', 'Cash book']];
+  const RT_ALL = [['a', 'Add entry'], ['e', 'Edit entry'], ['d', 'Delete entry'], ['b', 'Back-dated entries'], ['p', 'Print and export']];
+  const RT_CASH = RIGHTS;
+  const permsOf = (u) => {
+    if (u && u.perms && typeof u.perms === 'object') return u.perms;
+    const o = {}, sc = secsOf(u), cs = (u && u.companies) || [];
+    (sc.length ? (cs.length ? cs : allCos()) : cs).forEach((c) => { o[c] = {}; sc.forEach((k) => { o[c][k] = 'p'; }); if (cs.includes(c)) o[c].cash = typeof ((u.rights || {})[c]) === 'string' ? u.rights[c] : OLD_RT; });
+    return o;
+  };
+  const coTree = (c, pm) => { const on = !!pm; pm = pm || {}; return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-secl">${SEC2.map(([k, t]) => { const so = typeof pm[k] === 'string', r = so ? pm[k] : (k === 'cash' ? NEW_RT : 'p'); return `<div class="cb-sr${so ? ' cb-on' : ''}"><label class="cb-sv"><input type="checkbox" data-s="${k}"${so ? ' checked' : ''}> ${t}</label><div class="cb-rr">${(k === 'cash' ? RT_CASH : RT_ALL).map(([x, l]) => `<label><input type="checkbox" data-rt="${x}"${r.includes(x) ? ' checked' : ''}> ${l}</label>`).join('')}</div></div>`; }).join('')}</div></div>`; };
+  const readPerms = (box) => {
+    const perms = {}; box.querySelectorAll('.cb-cor').forEach((row) => { const i = row.querySelector('input[data-c]'); if (!i.checked) return; const o = {}; row.querySelectorAll('.cb-sr').forEach((sr) => { const si = sr.querySelector('input[data-s]'); if (si.checked) o[si.dataset.s] = [...sr.querySelectorAll('input[data-rt]:checked')].map((x) => x.dataset.rt).join(''); }); perms[i.dataset.c] = o; });
+    const companies = Object.keys(perms).filter((c) => typeof perms[c].cash === 'string'), rights = {}; companies.forEach((c) => { rights[c] = perms[c].cash; });
+    const sections = [...new Set(Object.values(perms).flatMap((o) => Object.keys(o).filter((k) => k !== 'cash')))];
+    return { perms, companies, rights, sections, dash: sections.length > 0 };
+  };
   let umode = false; // Users page = the Cash book card showing only the Users and Website login boxes
   const list = (c, k) => Object.values(V).filter((v) => v.company === c && v.cur === k).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0)));
   const net = (v) => (v.type === 'R' ? +v.amount : -v.amount);
@@ -251,10 +267,9 @@ const CB_CFG = {
     if (!draft) draft = { companies: allCos().slice(), opening: JSON.parse(JSON.stringify(cfg.opening || {})) };
     if (document.activeElement !== $('sco')) $('sco').value = draft.companies.join('\n');
     $('obT').innerHTML = draft.companies.map((c) => `<tr><td>${esc(c)}</td>${CURS.map((k) => { const o = draft.opening[c + '|' + k] || {}; return `<td><input type="date" data-oc="${esc(c)}" data-ok="${k}" data-of="date" value="${esc(o.date || '')}"></td><td><input type="number" step="0.01" data-oc="${esc(c)}" data-ok="${k}" data-of="amount" value="${o.amount ?? ''}"></td>`; }).join('')}</tr>`).join('');
-    if (!$('nsecs').children.length) $('nsecs').innerHTML = secRow([]);
-    { const o = readCos($('ncos')); $('ncos').innerHTML = allCos().map((c) => coRow(c, o.companies.includes(c), o.rights[c])).join(''); }
+    { const o = $('ncos').children.length ? readPerms($('ncos')).perms : {}; $('ncos').innerHTML = allCos().map((c) => coTree(c, o[c])).join(''); }
     const live = users.filter((u) => !u.deleted);
-    $('ppl').innerHTML = live.length ? live.map((u) => `<div class="cb-pc" data-uid="${esc(u.id)}"><header><label class="cb-un">Name<input data-name value="${esc(u.name || '')}" autocomplete="off"></label><small>${isId(u.email) ? 'User ID: <b>' + esc(showId(u.email)) + '</b>' : esc(u.email)}</small></header><label class="cb-act"><input type="checkbox" data-active${u.active !== false ? ' checked' : ''}> Can sign in</label><div class="cb-sub">Dashboard sections</div><div class="cb-secs">${secRow(secsOf(u))}</div><div class="cb-sub">Cash book: companies and rights</div><div class="cb-cos">${allCos().map((c) => coRow(c, (u.companies || []).includes(c), (u.rights || {})[c])).join('')}</div><div class="cb-pa"><button type="button" class="cb-btn cb-sm cb-pri" data-usave>Save changes</button><button type="button" class="cb-btn cb-sm" data-ureset>Send password reset email</button><button type="button" class="cb-btn cb-sm cb-del" data-udel>Delete user</button></div><span class="cb-msg"></span></div>`).join('') : '<p class="cb-msg">No users yet.</p>';
+    $('ppl').innerHTML = live.length ? live.map((u) => `<div class="cb-pc" data-uid="${esc(u.id)}"><header><label class="cb-un">Name<input data-name value="${esc(u.name || '')}" autocomplete="off"></label><small>${isId(u.email) ? 'User ID: <b>' + esc(showId(u.email)) + '</b>' : esc(u.email)}</small></header><label class="cb-act"><input type="checkbox" data-active${u.active !== false ? ' checked' : ''}> Can sign in</label><div class="cb-sub">Companies, sections and rights</div><div class="cb-cos">${(() => { const pm = permsOf(u); return allCos().map((c) => coTree(c, pm[c])).join(''); })()}</div><div class="cb-pa"><button type="button" class="cb-btn cb-sm cb-pri" data-usave>Save changes</button><button type="button" class="cb-btn cb-sm" data-ureset>Send password reset email</button><button type="button" class="cb-btn cb-sm cb-del" data-udel>Delete user</button></div><span class="cb-msg"></span></div>`).join('') : '<p class="cb-msg">No users yet.</p>';
   }
   function draw() {
     if (!me) return;
@@ -386,16 +401,16 @@ const CB_CFG = {
   });
   $('nadd').addEventListener('click', async () => {
     const n = $('nn').value.trim(), e = toLogin($('ne').value), p = $('np').value;
-    const { companies: cos, rights } = readCos($('ncos'));
+    const { companies: cos, rights, sections, dash, perms } = readPerms($('ncos'));
     if (!e || e === ID_DOM || e.startsWith('@') || p.length < 6) { setMsg('nmsg', 'Type a user ID (letters and numbers) or an email, and a password of 6 or more characters.', 1); return; }
-    const sections = readSecs($('nsecs')), dash = sections.length > 0;
-    if (!cos.length && !dash) { setMsg('nmsg', 'Tick at least one dashboard section or Cash book company.', 1); return; }
+    
+    if (!cos.length && !dash) { setMsg('nmsg', 'Tick a company and at least one section in it.', 1); return; }
     setMsg('nmsg', 'Creating…');
-    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || showId(e), companies: cos, rights, sections, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('nsecs').innerHTML = secRow([]); setMsg('nmsg', 'Created ' + showId(e) + (dash ? ' with ' + sections.length + ' dashboard section' + (sections.length > 1 ? 's' : '') : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the ' + (isId(e) ? 'user ID' : 'email') + ' and password.'); }
+    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || showId(e), companies: cos, rights, sections, perms, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ncos').innerHTML = ''; setMsg('nmsg', 'Created ' + showId(e) + (dash ? ' with ' + sections.length + ' dashboard section' + (sections.length > 1 ? 's' : '') : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the ' + (isId(e) ? 'user ID' : 'email') + ' and password.'); }
     catch (x) {
       const gone = users.find((u) => u.deleted && u.email === e);
       if (/email-already/.test((x && x.code) || '') && gone) {
-        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || showId(e), companies: cos, rights, sections, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('nsecs').innerHTML = secRow([]); setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
+        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || showId(e), companies: cos, rights, sections, perms, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ncos').innerHTML = ''; setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
         catch (y) { setMsg('nmsg', 'Not restored: ' + errText(y), 1); }
       } else setMsg('nmsg', /email-already/.test((x && x.code) || '') ? 'That email already has a login (see its card below).' : 'Not created: ' + errText(x), 1);
     }
@@ -404,10 +419,10 @@ const CB_CFG = {
     const b = e.target.closest('button'); if (!b) return; const card = b.closest('.cb-pc'), uid = card.dataset.uid, u = users.find((x) => x.id === uid); if (!u) return;
     const m = card.querySelector('.cb-msg');
     if (b.hasAttribute('data-usave')) {
-      const { companies, rights } = readCos(card), active = card.querySelector('input[data-active]').checked, sections = readSecs(card), dash = sections.length > 0, name = card.querySelector('input[data-name]').value.trim() || u.email;
-      if (active && !companies.length && !dash) { m.textContent = 'Tick a dashboard section or a Cash book company, or untick "Can sign in".'; return; }
+      const { companies, rights, sections, dash, perms } = readPerms(card), active = card.querySelector('input[data-active]').checked, name = card.querySelector('input[data-name]').value.trim() || u.email;
+      if (active && !companies.length && !dash) { m.textContent = 'Tick a company and a section in it, or untick "Can sign in".'; return; }
       m.textContent = 'Saving…';
-      try { await S.set('users/' + uid, { email: u.email, name, companies, rights, sections, active, dash }); m.textContent = 'Saved'; } catch (x) { m.textContent = 'Not saved: ' + errText(x); }
+      try { await S.set('users/' + uid, { email: u.email, name, companies, rights, sections, perms, active, dash }); m.textContent = 'Saved'; } catch (x) { m.textContent = 'Not saved: ' + errText(x); }
     } else if (b.hasAttribute('data-ureset')) {
       m.textContent = 'Sending…';
       if (isId(u.email)) { m.textContent = 'This login is a user ID with no email, so no reset link can be sent. If they forgot the password, delete this user and create a new user ID for them.'; return; }
@@ -415,7 +430,7 @@ const CB_CFG = {
     } else if (b.hasAttribute('data-udel')) {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Delete ' + (u.name || u.email); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete user'; } }, 5000); return; }
       m.textContent = 'Deleting…';
-      try { await S.set('users/' + uid, { email: u.email, name: u.name || u.email, companies: [], rights: {}, sections: [], active: false, dash: false, deleted: true }); } catch (x) { m.textContent = 'Not deleted: ' + errText(x); }
+      try { await S.set('users/' + uid, { email: u.email, name: u.name || u.email, companies: [], rights: {}, sections: [], perms: {}, active: false, dash: false, deleted: true }); } catch (x) { m.textContent = 'Not deleted: ' + errText(x); }
     }
   });
 
@@ -472,6 +487,12 @@ const CB_CFG = {
     all.forEach((k) => H.classList.toggle('cb-no-' + k, !!on && !on.includes(k)));
     H.classList.toggle('cb-no-cash', !!on && !(prof.companies || []).length);
   }
+  // admin opened the page with the admin password (window.__RXK = all section keys) and is signed in: store the keys for email logins
+  async function syncKeys() {
+    const K = window.__RXK; if (!K || !S || !admin) { if (admin && $('wmsg')) $('wmsg').textContent = window.__RXK ? '' : 'To save the keys, open the dashboard with the admin password, then sign in here.'; return; }
+    try { for (const n of Object.keys(K)) await S.set('site/k_' + n, { k: K[n], at: Date.now() }); try { await S.del('site/key'); } catch (x) {} if ($('wmsg')) $('wmsg').textContent = 'Keys are saved. Users can open the sections ticked for them.'; }
+    catch (x) { if ($('wmsg')) $('wmsg').textContent = 'Keys not saved: ' + errText(x); }
+  }
   let fromUsers = false;
   function setMode(on) {
     umode = on; sec.classList.toggle('cb-umode', on);
@@ -507,8 +528,9 @@ const CB_CFG = {
       if (!u) { gate('login'); return; }
       gate('in'); $('tset').hidden = !admin; if (!admin && tab === 'set') tab = 'day';
       subs.push(S.watchDoc('config/setup', (d) => { cfgMissing = !d; cfg = { companies: d && d.companies && d.companies.length ? [...d.companies] : DEF_CO.slice(), opening: Object.assign({}, (d && d.opening) || {}) }; draft = null; draw(); }, failed));
+      if (admin) syncKeys();
       subs.push(S.watchDoc('users/' + u.uid, (d) => { prof = d; who(); applySecs(); if (!admin && (!d || d.active === false || !(d.companies || []).length)) { gate('load', d && d.active !== false ? 'No Cash book company is given to your login. Ask the admin if you need one.' : 'Your login works, but it has no access yet. Ask the admin to tick your companies.'); } else gate('in'); watchData(); draw(); }, failed));
-      if (admin) subs.push(S.watch('users', null, (rows) => { users = rows.map((r) => Object.assign({ id: r.id }, r.data)).sort((a, b) => String(a.name).localeCompare(String(b.name))); if (tab === 'set') drawSet(); }, failed));
+      if (admin) subs.push(S.watch('users', null, (rows) => { users = rows.map((r) => Object.assign({ id: r.id }, r.data)).sort((a, b) => String(a.name).localeCompare(String(b.name))); if (tab === 'set' || umode) drawSet(); }, failed));
       draw();
   }
   setType('R'); start();
