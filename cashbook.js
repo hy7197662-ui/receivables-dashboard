@@ -500,6 +500,8 @@ const CB_CFG = {
     const btns = pjAllow.map((x) => card.querySelector(`.pj-b[data-t="${x}"]`)).filter(Boolean);
     if (btns.length && !btns.some((b) => b.getAttribute('aria-pressed') === 'true')) btns[0].click();
   }
+  // top-bar Sign out also ends the saved user login, so the next visit asks again instead of opening as that user
+  document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('.rx-so'); if (!b || b.dataset.cbso) return; if (!S || !me) return; e.preventDefault(); e.stopImmediatePropagation(); try { await S.signOut(); } catch (x) {} b.dataset.cbso = '1'; b.click(); }, true);
   function applySecs() {
     const H = document.documentElement, on = SOLO || !me || admin || !prof ? null : secsOf(prof);
     const all = ['rx', 'ur', 'bk', 'docs', 'pj'];
@@ -546,7 +548,9 @@ const CB_CFG = {
   }
   if (!SOLO) { usersBtn(); new MutationObserver(() => { const c = document.getElementById('cb-ucol'), b = document.getElementById('rx-tabbar'); if (b && c && c !== b.lastElementChild) b.append(c); }).observe(document.getElementById('rx-tabbar') || document.body, { childList: true }); }
   async function handle(u) {
-    { let hx = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email)); hx = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) {} admin = CB_CFG.adminHash.includes(hx); } if (me !== u) return; who(); usersBtn();
+    { let hx = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email)); hx = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); } catch (e) {} admin = CB_CFG.adminHash.includes(hx); } if (me !== u) return;
+      // opened with the admin password: a saved user login must not take over (Yasin 28 Dec)
+      if (u && !admin && window.__RXK) { try { await S.signOut(); } catch (e) {} return; } who(); usersBtn();
       if (!u) { gate('login'); return; }
       gate('in'); $('tset').hidden = !admin; if (!admin && tab === 'set') tab = 'day';
       subs.push(S.watchDoc('config/setup', (d) => { cfgMissing = !d; cfg = { companies: d && d.companies && d.companies.length ? [...d.companies] : DEF_CO.slice(), opening: Object.assign({}, (d && d.opening) || {}) }; draft = null; draw(); }, failed));
