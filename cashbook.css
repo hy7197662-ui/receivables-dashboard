@@ -120,3 +120,7 @@ html.cb-no-bk #bk-btn,html.cb-no-docs #rx-tabbar button[data-go="docs"],html.cb-
 .cb-sr input[type=checkbox]{flex:none;width:17px;height:17px;min-height:0}
 .cb-rr{display:flex;flex-wrap:wrap;gap:2px 14px;padding:2px 0 4px 24px}.cb-rr label{font-size:.8rem;display:flex;gap:4px;align-items:center}
 .cb-sr:not(.cb-on) .cb-rr{display:none}
+
+/* Copy right per section: without it, copy buttons hide and text can't be selected */
+html.cb-nocopy-bk .bk-cp,html.cb-nocopy-bk .bk-all{display:none!important}
+html.cb-nocopy-bk .bk-body,html.cb-nocopy-bk .bk-card,html.cb-nocopy-rx section[data-tab]:not(#project-card):not(#docs-card):not(#cash-card),html.cb-nocopy-rx dialog,html.cb-nocopy-pj #project-card,html.cb-nocopy-docs #docs-card{-webkit-user-select:none;user-select:none}
