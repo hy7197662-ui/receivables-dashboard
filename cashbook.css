@@ -62,6 +62,16 @@
 .cb-login{max-width:380px;margin:10px auto;border:1px solid var(--cb-line);border-radius:14px;padding:18px;display:grid;gap:10px}
 .cb-login h3{margin:0}
 .cb-btn:focus-visible,.cb select:focus-visible,.cb input:focus-visible,.cb-tabs button:focus-visible,.cb-seg button:focus-visible{outline:3px solid #9aa0ff;outline-offset:1px}
-.cb-nco{border:1px solid var(--cb-line);border-radius:10px;padding:8px 12px;margin:0 0 6px;display:block}.cb-nco legend{font-weight:700;padding:0 4px}#cb-ncos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:2px 14px}#cb-ncos label{display:flex;gap:6px;align-items:center;font-size:.88rem;padding:3px 0}#cb-ncos input{min-height:0}
+.cb-nco{border:1px solid var(--cb-line);border-radius:10px;padding:8px 12px;margin:0 0 6px;display:block}.cb-nco legend{font-weight:700;padding:0 4px}#cb-ncos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:2px 14px}#cb-ncos .cb-cor label{display:flex;gap:6px;align-items:center;font-size:.88rem;padding:3px 0}#cb-ncos input{min-height:0}
 .cb-pc .cb-un{display:flex;flex-direction:column;align-items:stretch;width:100%;font-size:.75rem;color:var(--cb-mut);gap:2px;padding:0}.cb-pc .cb-un input{min-height:36px;padding:4px 8px;font-weight:600}.cb-pa{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.cb-btn.cb-del{color:var(--cb-out);border-color:#f2c4bf}
 .cb-dash{display:flex;gap:6px;align-items:center;font-weight:600;font-size:.88rem;margin:4px 0 8px;color:#26267A}.cb-dash input{min-height:0}
+
+/* rights per company (26 Dec) */
+.cb-cor{padding:6px 0;border-bottom:1px dashed var(--cb-line)}
+.cb-cor .cb-cv{font-size:.9rem}.cb-cor .cb-cv small{color:var(--cb-mut);font-weight:400}
+.cb-rts{display:flex;flex-wrap:wrap;gap:2px 12px;padding:2px 0 0 24px}
+.cb-rts label{font-size:.8rem;display:flex;gap:4px;align-items:center;padding:1px 0}.cb-rts input{min-height:0}
+.cb-cor:not(.cb-on) .cb-rts{display:none}
+#cb-ncos{display:block}
+.cb-cf{margin:2px 0 6px;font-size:.85rem;font-weight:600}
+.cb-cor input[type=checkbox],#cb-ndash,.cb-pc input[type=checkbox]{flex:none;width:18px;height:18px}

@@ -54,8 +54,8 @@ const CB_CFG = {
     <div id="cb-p-count" hidden>
       <p class="cb-msg">Count the cash in the box, enter the pieces of each note, then save. Checking compares the count with the cash book closing balance.</p>
       <div class="cb-cnt" id="cb-cntT"></div>
-      <div class="cb-sig"><fieldset><legend>Cash counted by</legend><label>Name<input id="cb-c1n" autocomplete="off"></label><label>Designation<input id="cb-c1d" autocomplete="off"></label><label>Date<input id="cb-c1t" type="date"></label></fieldset>
-        <fieldset><legend>Confirmed by</legend><label>Name<input id="cb-c2n" autocomplete="off"></label><label>Designation<input id="cb-c2d" autocomplete="off"></label><label>Date<input id="cb-c2t" type="date"></label></fieldset></div>
+      <div class="cb-sig"><fieldset><legend>Cash counted by</legend><label>Name<input id="cb-c1n" autocomplete="off" readonly title="Filled from the login that saves the count"></label><label>Designation<input id="cb-c1d" autocomplete="off"></label><label>Date<input id="cb-c1t" type="date"></label></fieldset>
+        <fieldset><legend>Confirmed by</legend><p class="cb-cf" id="cb-cfi"></p><label>Designation<input id="cb-c2d" autocomplete="off"></label><button type="button" class="cb-btn cb-pri cb-sm" id="cb-cconf">Confirm this cash count</button></fieldset></div>
       <div class="cb-acts"><button type="button" class="cb-btn cb-pri" id="cb-csave">Save cash count</button><button type="button" class="cb-btn" id="cb-cprint">Print cash count</button><span class="cb-msg" id="cb-cmsg"></span></div>
     </div>
     <div id="cb-p-book" hidden>
@@ -110,7 +110,19 @@ const CB_CFG = {
   $('bf').value = date.slice(0, 8) + '01'; $('bt').value = date;
   const allCos = () => (cfg.companies && cfg.companies.length ? cfg.companies : DEF_CO);
   const myCos = () => admin ? allCos() : allCos().filter((c) => prof && prof.active !== false && (prof.companies || []).includes(c));
-  const mayWrite = (c) => !!me && myCos().includes(c);
+  // rights per company (Yasin 26 Dec): users/{uid}.companies = companies the user can VIEW; users/{uid}.rights {company: letters}
+  // a add entry, e edit entry, d delete entry, b back-dated entries, c cash count, k confirm cash count, p print and export.
+  // No rights entry for a company (users made before 26 Dec) = 'aedcp'. Admin (master user) has everything.
+  const RIGHTS = [['a', 'Add entry'], ['e', 'Edit entry'], ['d', 'Delete entry'], ['b', 'Back-dated entries'], ['c', 'Cash count'], ['k', 'Confirm cash count'], ['p', 'Print and export']];
+  const OLD_RT = 'aedcp', NEW_RT = 'acp';
+  const rt = (c) => { const r = ((prof && prof.rights) || {})[c]; return typeof r === 'string' ? r : OLD_RT; };
+  const has = (c, x) => !!me && (admin || (myCos().includes(c) && rt(c).includes(x)));
+  const canAdd = (c) => has(c, 'a'), canEd = (c) => has(c, 'e'), canDel = (c) => has(c, 'd'), canPr = (c) => has(c, 'p');
+  const mayWrite = (c) => has(c, 'c');
+  const live = (d) => admin || d === ymd(new Date()) || has(co, 'b'); // entries not dated today need the back-dated right
+  const coRow = (c, on, r) => { r = typeof r === 'string' ? r : (on ? OLD_RT : NEW_RT); return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-rts">${RIGHTS.map(([k, t]) => `<label><input type="checkbox" data-rt="${k}"${r.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</div></div>`; };
+  sec.addEventListener('change', (e) => { const i = e.target.closest('.cb-cor .cb-cv input[data-c]'); if (i) i.closest('.cb-cor').classList.toggle('cb-on', i.checked); });
+  const readCos = (box) => { const companies = [], rights = {}; box.querySelectorAll('.cb-cor').forEach((row) => { const i = row.querySelector('input[data-c]'); if (i.checked) { companies.push(i.dataset.c); rights[i.dataset.c] = [...row.querySelectorAll('input[data-rt]:checked')].map((x) => x.dataset.rt).join(''); } }); return { companies, rights }; };
   const list = (c, k) => Object.values(V).filter((v) => v.company === c && v.cur === k).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0)));
   const net = (v) => (v.type === 'R' ? +v.amount : -v.amount);
   const cid = (c, d) => slug(c) + '_' + d;
@@ -160,12 +172,12 @@ const CB_CFG = {
       `<div class="cb-kpi ${d == null ? '' : d === 0 ? 'cb-ok' : 'cb-bad'}"><span>${d == null ? 'Cash count not saved yet' : d === 0 ? 'Cash count matches' : 'Cash count difference'}</span><b>${d == null ? '-' : d === 0 ? fm(s.counted) : fm(d)}</b></div>`;
   }
   function drawDay() {
-    const w = mayWrite(co); $('vf').hidden = !w;
+    $('vf').hidden = !live(date) || !(canAdd(co) || (edit && canEd(co)));
     const rows = list(co, cur).filter((v) => v.date === date), s = stats(co, cur, date);
     let bal = s.op, h = `<tr class="cb-op"><td colspan="6">Opening balance</td><td class="n">${fm(bal)}</td><td></td><td></td></tr>`;
     for (const v of rows) {
-      bal = r2(bal + net(v)); const mine = admin || (w && v.by === me.uid);
-      h += `<tr><td>${esc(v.no)}</td><td><span class="cb-tag cb-${v.type}">${v.type === 'R' ? 'Receipt' : 'Payment'}</span></td><td>${esc(v.party)}</td><td>${esc(v.details)}${v.ref ? '<br><small>Ref ' + esc(v.ref) + '</small>' : ''}</td><td class="n cb-rin">${v.type === 'R' ? fm(v.amount) : ''}</td><td class="n cb-rout">${v.type === 'P' ? fm(v.amount) : ''}</td><td class="n">${fm(bal)}</td><td>${esc(v.byName)}</td><td class="cb-nw"><button type="button" class="cb-btn cb-sm" data-pr="${esc(v.id)}">Print</button>${mine ? ` <button type="button" class="cb-btn cb-sm" data-ed="${esc(v.id)}">Edit</button> <button type="button" class="cb-btn cb-sm" data-del="${esc(v.id)}">Delete</button>` : ''}</td></tr>`;
+      bal = r2(bal + net(v)); const okd = live(v.date), ce = canEd(co) && okd, cd = canDel(co) && okd;
+      h += `<tr><td>${esc(v.no)}</td><td><span class="cb-tag cb-${v.type}">${v.type === 'R' ? 'Receipt' : 'Payment'}</span></td><td>${esc(v.party)}</td><td>${esc(v.details)}${v.ref ? '<br><small>Ref ' + esc(v.ref) + '</small>' : ''}</td><td class="n cb-rin">${v.type === 'R' ? fm(v.amount) : ''}</td><td class="n cb-rout">${v.type === 'P' ? fm(v.amount) : ''}</td><td class="n">${fm(bal)}</td><td>${esc(v.byName)}</td><td class="cb-nw">${canPr(co) ? `<button type="button" class="cb-btn cb-sm" data-pr="${esc(v.id)}">Print</button>` : ''}${ce ? ` <button type="button" class="cb-btn cb-sm" data-ed="${esc(v.id)}">Edit</button>` : ''}${cd ? ` <button type="button" class="cb-btn cb-sm" data-del="${esc(v.id)}">Delete</button>` : ''}</td></tr>`;
     }
     if (!rows.length) h += '<tr><td colspan="9" class="cb-empty">No vouchers on this day.</td></tr>';
     h += `<tr class="cb-tot"><td colspan="4">Closing balance</td><td class="n">${fm(s.rec)}</td><td class="n">${fm(s.pay)}</td><td class="n">${fm(s.cl)}</td><td></td><td></td></tr>`;
@@ -173,16 +185,22 @@ const CB_CFG = {
   }
   function drawCount(keep) {
     const c = C[cid(co, date)] || {};
-    if (!keep || !cntDraft) cntDraft = JSON.parse(JSON.stringify({ AED: c.AED || {}, USD: c.USD || {}, c1n: c.c1n || '', c1d: c.c1d || '', c1t: c.c1t || date, c2n: c.c2n || '', c2d: c.c2d || '', c2t: c.c2t || date }));
-    const w = mayWrite(co);
+    if (!keep || !cntDraft) cntDraft = JSON.parse(JSON.stringify({ AED: c.AED || {}, USD: c.USD || {}, c1n: c.c1n || '', c1d: c.c1d || '', c1t: c.c1t || date }));
+    const w = mayWrite(co) && live(date);
     $('cntT').innerHTML = CURS.map((k) => {
       const s = stats(co, k, date); let tot = 0;
       const rows = DEN[k].map((n) => { const p = +cntDraft[k][String(n)] || 0; tot += n * p; return `<tr><td class="n">${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td><td class="n"><input type="number" min="0" step="1" inputmode="numeric" data-k="${k}" data-n="${n}" value="${p || ''}"${w ? '' : ' disabled'} aria-label="${k} ${n} pieces"></td><td class="n" data-amt="${k}-${n}">${fm(n * p)}</td></tr>`; }).join('');
       tot = r2(tot); const df = r2(tot - s.cl);
       return `<div class="cb-scroll"><table class="cb-t"><thead><tr><th class="n">Denomination ${k}</th><th class="n">Pcs</th><th class="n">Amount ${k}</th></tr></thead><tbody>${rows}<tr class="cb-tot"><td colspan="2">TOTAL</td><td class="n" data-tot="${k}">${fm(tot)}</td></tr><tr class="cb-chk"><td colspan="2">CHECKING (cash book closing)</td><td class="n">${fm(s.cl)}</td></tr><tr class="cb-diff${df ? ' cb-dbad' : ''}" data-df="${k}"><td colspan="2">${df ? 'DIFFERENCE' : 'Matches'}</td><td class="n">${fm(df)}</td></tr></tbody></table></div>`;
     }).join('');
-    for (const f of ['c1n', 'c1d', 'c1t', 'c2n', 'c2d', 'c2t']) { $(f).value = cntDraft[f]; $(f).disabled = !w; }
-    $('csave').hidden = !w;
+    for (const f of ['c1n', 'c1d', 'c1t']) { $(f).value = cntDraft[f]; $(f).disabled = !w; }
+    if (w && !$('c1n').value) $('c1n').value = cntDraft.c1n = myName();
+    $('csave').hidden = !w; $('cprint').hidden = !canPr(co);
+    const saved = C[cid(co, date)], cf = saved && saved.cfBy;
+    $('cfi').textContent = cf ? 'Confirmed by ' + (saved.cfName || '') + ' on ' + dmy(ymd(new Date(saved.cfAt))) + ' ' + new Date(saved.cfAt).toTimeString().slice(0, 5) : saved ? 'Not confirmed yet.' : 'Save the cash count first.';
+    if (document.activeElement !== $('c2d')) $('c2d').value = (saved && saved.cfDes) || '';
+    const mayCf = !!saved && !cf && has(co, 'k') && live(date) && (admin || saved.by !== me.uid);
+    $('c2d').disabled = !mayCf; $('cconf').hidden = !mayCf;
   }
   function bookRows() {
     const f = $('bf').value || date, t = $('bt').value || date; let bal = opening(co, cur, f), R = 0, P = 0;
@@ -215,15 +233,16 @@ const CB_CFG = {
     if (!draft) draft = { companies: allCos().slice(), opening: JSON.parse(JSON.stringify(cfg.opening || {})) };
     if (document.activeElement !== $('sco')) $('sco').value = draft.companies.join('\n');
     $('obT').innerHTML = draft.companies.map((c) => `<tr><td>${esc(c)}</td>${CURS.map((k) => { const o = draft.opening[c + '|' + k] || {}; return `<td><input type="date" data-oc="${esc(c)}" data-ok="${k}" data-of="date" value="${esc(o.date || '')}"></td><td><input type="number" step="0.01" data-oc="${esc(c)}" data-ok="${k}" data-of="amount" value="${o.amount ?? ''}"></td>`; }).join('')}</tr>`).join('');
-    { const on = new Set([...sec.querySelectorAll('#cb-ncos input:checked')].map((i) => i.dataset.c)); $('ncos').innerHTML = allCos().map((c) => `<label><input type="checkbox" data-c="${esc(c)}"${on.has(c) ? ' checked' : ''}> ${esc(c)}</label>`).join(''); }
+    { const o = readCos($('ncos')); $('ncos').innerHTML = allCos().map((c) => coRow(c, o.companies.includes(c), o.rights[c])).join(''); }
     const live = users.filter((u) => !u.deleted);
-    $('ppl').innerHTML = live.length ? live.map((u) => `<div class="cb-pc" data-uid="${esc(u.id)}"><header><label class="cb-un">Name<input data-name value="${esc(u.name || '')}" autocomplete="off"></label><small>${esc(u.email)}</small></header><label class="cb-act"><input type="checkbox" data-active${u.active !== false ? ' checked' : ''}> Can sign in</label><label class="cb-dash"><input type="checkbox" data-dash${u.dash ? ' checked' : ''}> Full receivables dashboard</label>${allCos().map((c) => `<label><input type="checkbox" data-c="${esc(c)}"${(u.companies || []).includes(c) ? ' checked' : ''}> ${esc(c)}</label>`).join('')}<div class="cb-pa"><button type="button" class="cb-btn cb-sm cb-pri" data-usave>Save changes</button><button type="button" class="cb-btn cb-sm" data-ureset>Send password reset email</button><button type="button" class="cb-btn cb-sm cb-del" data-udel>Delete user</button></div><span class="cb-msg"></span></div>`).join('') : '<p class="cb-msg">No users yet.</p>';
+    $('ppl').innerHTML = live.length ? live.map((u) => `<div class="cb-pc" data-uid="${esc(u.id)}"><header><label class="cb-un">Name<input data-name value="${esc(u.name || '')}" autocomplete="off"></label><small>${esc(u.email)}</small></header><label class="cb-act"><input type="checkbox" data-active${u.active !== false ? ' checked' : ''}> Can sign in</label><label class="cb-dash"><input type="checkbox" data-dash${u.dash ? ' checked' : ''}> Full receivables dashboard</label><div class="cb-cos">${allCos().map((c) => coRow(c, (u.companies || []).includes(c), (u.rights || {})[c])).join('')}</div><div class="cb-pa"><button type="button" class="cb-btn cb-sm cb-pri" data-usave>Save changes</button><button type="button" class="cb-btn cb-sm" data-ureset>Send password reset email</button><button type="button" class="cb-btn cb-sm cb-del" data-udel>Delete user</button></div><span class="cb-msg"></span></div>`).join('') : '<p class="cb-msg">No users yet.</p>';
   }
   function draw() {
     if (!me) return;
     if (!myCos().includes(co)) co = myCos()[0];
     if (!co) { for (const t of ['day', 'count', 'book', 'all', 'set']) $('p-' + t).hidden = !(admin && t === 'set'); if (admin) { tab = 'set'; drawSet(); } return; }
     drawCtl(); drawKpis();
+    for (const b of ['prDay', 'cprint', 'bprint', 'bcsv', 'aprint']) $(b).hidden = !canPr(co);
     for (const t of ['day', 'count', 'book', 'all', 'set']) $('p-' + t).hidden = t !== tab;
     sec.querySelectorAll('#cb-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === tab)));
     if (tab === 'day') drawDay(); else if (tab === 'count') drawCount(true); else if (tab === 'book') drawBook(); else if (tab === 'all') drawAll(); else drawSet();
@@ -252,7 +271,7 @@ const CB_CFG = {
     const cn = C[cid(c, d)] || {};
     return `<div class="two">${CURS.map((k) => { const s = stats(c, k, d); let tot = 0; const rows = DEN[k].map((n) => { const p = +((cn[k] || {})[String(n)]) || 0; tot += n * p; return `<tr><td class="n">${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td><td class="n">${p}</td><td class="n">${fm(n * p)}</td></tr>`; }).join(''); tot = r2(tot); const df = r2(tot - s.cl);
       return `<table><tr><th class="n">DENOMINATION</th><th class="n">PCS</th><th class="n">AMOUNT ${k}</th></tr>${rows}<tr class="t"><td colspan="2">TOTAL</td><td class="n">${fm(tot)}</td></tr><tr class="c"><td colspan="2">*CHECKING</td><td class="n">${fm(s.cl)}</td></tr><tr><td colspan="2"><b>Difference</b></td><td class="n"><b>${fm(df)}</b></td></tr></table>`; }).join('')}</div>
-    <table style="margin-top:14px"><tr><th></th><th>Designation</th><th>Name</th><th>Date</th><th style="width:22%">Signature</th></tr><tr><td>Cash counted by</td><td>${esc(cn.c1d)}</td><td>${esc(cn.c1n)}</td><td>${esc(dmy(cn.c1t))}</td><td style="height:38px"></td></tr><tr><td>Confirmed by</td><td>${esc(cn.c2d)}</td><td>${esc(cn.c2n)}</td><td>${esc(dmy(cn.c2t))}</td><td style="height:38px"></td></tr></table>`;
+    <table style="margin-top:14px"><tr><th></th><th>Designation</th><th>Name</th><th>Date</th><th style="width:22%">Signature</th></tr><tr><td>Cash counted by</td><td>${esc(cn.c1d)}</td><td>${esc(cn.c1n)}</td><td>${esc(dmy(cn.c1t))}</td><td style="height:38px"></td></tr><tr><td>Confirmed by</td><td>${esc(cn.cfDes || cn.c2d)}</td><td>${esc(cn.cfName || cn.c2n)}</td><td>${esc(cn.cfAt ? dmy(ymd(new Date(cn.cfAt))) : dmy(cn.c2t))}</td><td style="height:38px"></td></tr></table>`;
   }
   function closingBody(c, d) {
     let h = `<h1>${esc(c).toUpperCase()}</h1><h2>CLOSING CASH REPORT</h2><div class="meta"><span>Date: ${esc(dmy(d))}</span></div>`;
@@ -278,9 +297,9 @@ const CB_CFG = {
   const setType = (t) => { vtype = t; sec.querySelectorAll('#cb-vtype button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === t))); $('partyL').textContent = t === 'R' ? 'Received from' : 'Paid to'; };
   $('vtype').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setType(b.dataset.v); });
   function cancelEdit() { edit = null; $('vfT').textContent = 'New cash voucher'; $('vsave').textContent = 'Save voucher'; $('vcancel').hidden = true; $('vf').reset(); setType(vtype); }
-  $('vcancel').addEventListener('click', cancelEdit);
+  $('vcancel').addEventListener('click', () => { cancelEdit(); draw(); });
   $('vf').addEventListener('submit', async (e) => {
-    e.preventDefault(); if (!S || !mayWrite(co)) return;
+    e.preventDefault(); if (!S || !live(date) || !(edit ? canEd(co) && live(V[edit].date) : canAdd(co))) return;
     const amt = r2($('vamt').value); if (!(amt > 0)) return;
     const base = edit ? V[edit] : null, id = edit || ('v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     const keepNo = base && base.type === vtype && base.company === co && base.date.slice(0, 4) === date.slice(0, 4);
@@ -295,6 +314,7 @@ const CB_CFG = {
     else if (b.dataset.ed) { const v = V[b.dataset.ed]; edit = v.id; setType(v.type); $('vparty').value = v.party; $('vamt').value = v.amount; $('vdet').value = v.details || ''; $('vref').value = v.ref || ''; $('vfT').textContent = 'Edit voucher ' + v.no; $('vsave').textContent = 'Save changes'; $('vcancel').hidden = false; $('vparty').focus(); }
     else if (b.dataset.del) {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Delete'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete'; } }, 4000); return; }
+      if (!canDel(co) || !live(V[b.dataset.del].date)) return;
       try { await S.del('vouchers/' + b.dataset.del); delete V[b.dataset.del]; draw(); } catch (x) { setMsg('vmsg', 'Not deleted: ' + errText(x), 1); }
     }
   });
@@ -306,11 +326,19 @@ const CB_CFG = {
     sec.querySelector(`[data-amt="${k}-${n}"]`).textContent = fm(+n * cntDraft[k][n]); sec.querySelector(`[data-tot="${k}"]`).textContent = fm(tot);
     const r = sec.querySelector(`[data-df="${k}"]`); r.className = 'cb-diff' + (df ? ' cb-dbad' : ''); r.cells[0].textContent = df ? 'DIFFERENCE' : 'Matches'; r.cells[1].textContent = fm(df);
   });
-  for (const f of ['c1n', 'c1d', 'c1t', 'c2n', 'c2d', 'c2t']) $(f).addEventListener('input', () => { if (cntDraft) cntDraft[f] = $(f).value; });
+  for (const f of ['c1n', 'c1d', 'c1t']) $(f).addEventListener('input', () => { if (cntDraft) cntDraft[f] = $(f).value; });
   $('csave').addEventListener('click', async () => {
-    if (!S || !mayWrite(co)) return; const doc = Object.assign({ company: co, date, by: me.uid, at: Date.now() }, cntDraft);
+    if (!S || !mayWrite(co) || !live(date)) return; const doc = Object.assign({ company: co, date, by: me.uid, at: Date.now() }, cntDraft, { c1n: myName() });
+    if (C[cid(co, date)] && C[cid(co, date)].cfBy && $('csave').dataset.sure !== '1') { $('csave').dataset.sure = '1'; setMsg('cmsg', 'This count is confirmed. Saving again removes the confirmation. Press Save again to go on.', 1); setTimeout(() => { $('csave').dataset.sure = ''; }, 6000); return; }
+    $('csave').dataset.sure = '';
     setMsg('cmsg', 'Saving…');
     try { await S.set('counts/' + cid(co, date), doc); C[cid(co, date)] = doc; setMsg('cmsg', 'Cash count saved'); drawKpis(); } catch (x) { setMsg('cmsg', 'Not saved: ' + errText(x), 1); }
+  });
+  $('cconf').addEventListener('click', async () => {
+    const id = cid(co, date), old = C[id]; if (!S || !old || old.cfBy || !has(co, 'k') || !live(date)) return;
+    const doc = Object.assign({}, old, { cfBy: me.uid, cfName: myName(), cfDes: $('c2d').value.trim(), cfAt: Date.now() }); delete doc.id;
+    setMsg('cmsg', 'Confirming…');
+    try { await S.set('counts/' + id, doc); C[id] = Object.assign({ id }, doc); setMsg('cmsg', 'Cash count confirmed'); drawCount(true); } catch (x) { setMsg('cmsg', 'Not confirmed: ' + errText(x), 1); }
   });
   $('cprint').addEventListener('click', () => printIt('Cash count ' + co + ' ' + date, `<h1>${esc(co).toUpperCase()}</h1><h2>CASH COUNT</h2><div class="meta"><span>As of</span><span>${esc(dmy(date))}</span></div>` + countTables(co, date) + (C[cid(co, date)] ? '' : '<p class="sm">This count is not saved yet.</p>')));
   $('bf').addEventListener('change', drawBook); $('bt').addEventListener('change', drawBook);
@@ -337,16 +365,16 @@ const CB_CFG = {
   });
   $('nadd').addEventListener('click', async () => {
     const n = $('nn').value.trim(), e = $('ne').value.trim().toLowerCase(), p = $('np').value;
-    const cos = [...sec.querySelectorAll('#cb-ncos input:checked')].map((i) => i.dataset.c);
+    const { companies: cos, rights } = readCos($('ncos'));
     if (!e || p.length < 6) { setMsg('nmsg', 'Type an email and a password of 6 or more characters.', 1); return; }
     const dash = $('ndash').checked;
     if (!cos.length && !dash) { setMsg('nmsg', 'Tick at least one company, or the full dashboard.', 1); return; }
     setMsg('nmsg', 'Creating…');
-    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || e, companies: cos, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'Created ' + e + (dash ? ' with the full dashboard' : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the email and password.'); }
+    try { const uid = await S.createUser(e, p); await S.set('users/' + uid, { email: e, name: n || e, companies: cos, rights, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'Created ' + e + (dash ? ' with the full dashboard' : '') + (cos.length ? (dash ? ' and ' : ' for ') + cos.length + (cos.length > 1 ? ' Cash book companies' : ' Cash book company') : '') + '. Give them the email and password.'); }
     catch (x) {
       const gone = users.find((u) => u.deleted && u.email === e);
       if (/email-already/.test((x && x.code) || '') && gone) {
-        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || e, companies: cos, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
+        try { await S.set('users/' + gone.id, { email: e, name: n || gone.name || e, companies: cos, rights, active: true, dash }); $('nn').value = $('ne').value = $('np').value = ''; sec.querySelectorAll('#cb-ncos input').forEach((i) => { i.checked = false; }); $('ndash').checked = false; setMsg('nmsg', 'This email had a login before, so it is restored with these companies. Its old password still works; use "Send password reset email" on its card to set a new one.'); }
         catch (y) { setMsg('nmsg', 'Not restored: ' + errText(y), 1); }
       } else setMsg('nmsg', /email-already/.test((x && x.code) || '') ? 'That email already has a login (see its card below).' : 'Not created: ' + errText(x), 1);
     }
@@ -355,17 +383,17 @@ const CB_CFG = {
     const b = e.target.closest('button'); if (!b) return; const card = b.closest('.cb-pc'), uid = card.dataset.uid, u = users.find((x) => x.id === uid); if (!u) return;
     const m = card.querySelector('.cb-msg');
     if (b.hasAttribute('data-usave')) {
-      const companies = [...card.querySelectorAll('input[data-c]')].filter((i) => i.checked).map((i) => i.dataset.c), active = card.querySelector('input[data-active]').checked, dash = card.querySelector('input[data-dash]').checked, name = card.querySelector('input[data-name]').value.trim() || u.email;
+      const { companies, rights } = readCos(card), active = card.querySelector('input[data-active]').checked, dash = card.querySelector('input[data-dash]').checked, name = card.querySelector('input[data-name]').value.trim() || u.email;
       if (active && !companies.length && !dash) { m.textContent = 'Tick a company or the full dashboard, or untick "Can sign in".'; return; }
       m.textContent = 'Saving…';
-      try { await S.set('users/' + uid, { email: u.email, name, companies, active, dash }); m.textContent = 'Saved'; } catch (x) { m.textContent = 'Not saved: ' + errText(x); }
+      try { await S.set('users/' + uid, { email: u.email, name, companies, rights, active, dash }); m.textContent = 'Saved'; } catch (x) { m.textContent = 'Not saved: ' + errText(x); }
     } else if (b.hasAttribute('data-ureset')) {
       m.textContent = 'Sending…';
       try { await S.reset(u.email); m.textContent = 'A link to set a new password was sent to ' + u.email + '.'; } catch (x) { m.textContent = 'Could not send: ' + errText(x); }
     } else if (b.hasAttribute('data-udel')) {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Delete ' + (u.name || u.email); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Delete user'; } }, 5000); return; }
       m.textContent = 'Deleting…';
-      try { await S.set('users/' + uid, { email: u.email, name: u.name || u.email, companies: [], active: false, dash: false, deleted: true }); } catch (x) { m.textContent = 'Not deleted: ' + errText(x); }
+      try { await S.set('users/' + uid, { email: u.email, name: u.name || u.email, companies: [], rights: {}, active: false, dash: false, deleted: true }); } catch (x) { m.textContent = 'Not deleted: ' + errText(x); }
     }
   });
 
