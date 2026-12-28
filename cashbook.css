@@ -136,3 +136,5 @@ html.cb-nocopy-bk .bk-body,html.cb-nocopy-bk .bk-card,html.cb-nocopy-rx section[
 html.cb-pjlim #project-card .pj-b[data-t="List"],html.cb-pjlim #project-dd-list,html.cb-pjlim .fb-ph{display:none!important}
 
 .cb-all{padding:2px 0 6px 24px!important;font-size:.85rem!important;color:#5B63F0}.cb-all b{font-weight:600}
+
+html.cb-no-dt #rx-tabbar button[data-go="dates"],html.cb-no-dt #dt-card{display:none!important}

@@ -134,7 +134,8 @@ const CB_CFG = {
   const readSecs = (box) => [...box.querySelectorAll('input[data-sec]:checked')].map((i) => i.dataset.sec);
   // Yasin 28 Dec: company -> section -> rights. users/{uid}.perms {company: {section: letters}}; companies/rights (Cash book, used by
   // the Firestore rules) and sections/dash (dashboard) are derived from it when saving.
-  const SEC2 = [['rx', 'Receivables'], ['ur', 'Un-recorded receipts'], ['bk', 'Bank accounts'], ['docs', 'Documents'], ['pj', 'Project'], ['cash', 'Cash book']];
+  const SEC2 = [['rx', 'Receivables'], ['ur', 'Un-recorded receipts'], ['bk', 'Bank accounts'], ['docs', 'Documents'], ['pj', 'Project'], ['dt', 'Important dates'], ['cash', 'Cash book']];
+  const RT_DT = [['v', 'View'], ['e', 'Update dates and mark completed']];
   const RT_ALL = [['v', 'View'], ['a', 'Add entry'], ['e', 'Edit entry'], ['d', 'Delete entry'], ['b', 'Back-dated entries'], ['p', 'Print and export'], ['y', 'Copy']];
   const RT_CASH = [['v', 'View']].concat(RIGHTS);
   const PJC = [['Candour', 'Candour Tankers'], ['AICL', 'AICL'], ['Kiara', 'Kiara Petroleum'], ['Silverline', 'Silverline Corporation'], ['Petrolem', 'Petrolem Gulf Energ'], ['RK', 'RK Corp FZE'], ['Ecomax', 'Ecomax'], ['Individual', 'Individual Vessels'], ['EnergyWaves', 'Energy Waves']];
@@ -145,7 +146,7 @@ const CB_CFG = {
     (sc.length ? (cs.length ? cs : allCos()) : cs).forEach((c) => { o[c] = {}; sc.forEach((k) => { o[c][k] = 'vpy'; }); if (cs.includes(c)) o[c].cash = 'v' + (typeof ((u.rights || {})[c]) === 'string' ? u.rights[c] : OLD_RT); });
     return o;
   };
-  const coTree = (c, pm) => { const on = !!pm; pm = pm || {}; return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-secl"><label class="cb-all"><input type="checkbox" data-all> <b>Select all</b> (every section and right in this company)</label>${SEC2.map(([k, t]) => { const so = typeof pm[k] === 'string', r = so ? pm[k] : (k === 'cash' ? 'v' + NEW_RT : 'vpy'); return `<div class="cb-sr${so ? ' cb-on' : ''}"><label class="cb-sv"><input type="checkbox" data-s="${k}"${so ? ' checked' : ''}> ${t}</label><div class="cb-rr">${(k === 'cash' ? RT_CASH : RT_ALL).map(([x, l]) => `<label><input type="checkbox" data-rt="${x}"${r.includes(x) ? ' checked' : ''}> ${l}</label>`).join('')}</div>${k === 'pj' ? `<div class="cb-rr cb-pjc"><span class="cb-pjl">Clients (none ticked = all):</span>${PJC.map(([x, l]) => `<label><input type="checkbox" data-pc="${x}"${treePjc.includes(x) ? ' checked' : ''}> ${l}</label>`).join('')}</div>` : ''}</div>`; }).join('')}</div></div>`; };
+  const coTree = (c, pm) => { const on = !!pm; pm = pm || {}; return `<div class="cb-cor${on ? ' cb-on' : ''}" data-row="${esc(c)}"><label class="cb-cv"><input type="checkbox" data-c="${esc(c)}"${on ? ' checked' : ''}> <b>${esc(c)}</b></label><div class="cb-secl"><label class="cb-all"><input type="checkbox" data-all> <b>Select all</b> (every section and right in this company)</label>${SEC2.map(([k, t]) => { const so = typeof pm[k] === 'string', r = so ? pm[k] : (k === 'cash' ? 'v' + NEW_RT : k === 'dt' ? 'v' : 'vpy'); return `<div class="cb-sr${so ? ' cb-on' : ''}"><label class="cb-sv"><input type="checkbox" data-s="${k}"${so ? ' checked' : ''}> ${t}</label><div class="cb-rr">${(k === 'cash' ? RT_CASH : k === 'dt' ? RT_DT : RT_ALL).map(([x, l]) => `<label><input type="checkbox" data-rt="${x}"${r.includes(x) ? ' checked' : ''}> ${l}</label>`).join('')}</div>${k === 'pj' ? `<div class="cb-rr cb-pjc"><span class="cb-pjl">Clients (none ticked = all):</span>${PJC.map(([x, l]) => `<label><input type="checkbox" data-pc="${x}"${treePjc.includes(x) ? ' checked' : ''}> ${l}</label>`).join('')}</div>` : ''}</div>`; }).join('')}</div></div>`; };
   const readPerms = (box) => {
     const perms = {}; box.querySelectorAll('.cb-cor').forEach((row) => { const i = row.querySelector('input[data-c]'); if (!i.checked) return; const o = {}; row.querySelectorAll('.cb-sr').forEach((sr) => { const si = sr.querySelector('input[data-s]'); if (si.checked) o[si.dataset.s] = [...sr.querySelectorAll('input[data-rt]:checked')].map((x) => x.dataset.rt).join(''); }); perms[i.dataset.c] = o; });
     const companies = Object.keys(perms).filter((c) => typeof perms[c].cash === 'string' && perms[c].cash.includes('v')), rights = {}; companies.forEach((c) => { rights[c] = perms[c].cash.replace('v', ''); });
@@ -507,7 +508,7 @@ const CB_CFG = {
   document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('.rx-so'); if (!b || b.dataset.cbso) return; if (!S || !me) return; e.preventDefault(); e.stopImmediatePropagation(); try { await S.signOut(); } catch (x) {} b.dataset.cbso = '1'; b.click(); }, true);
   function applySecs() {
     const H = document.documentElement, on = SOLO || !me || admin || !prof ? null : secsOf(prof);
-    const all = ['rx', 'ur', 'bk', 'docs', 'pj'];
+    const all = ['rx', 'ur', 'bk', 'docs', 'pj', 'dt'];
     all.forEach((k) => H.classList.toggle('cb-no-' + k, !!on && !on.includes(k)));
     H.classList.toggle('cb-no-cash', !!on && !(prof.companies || []).length);
     const pm = on ? permsOf(prof) : null;
