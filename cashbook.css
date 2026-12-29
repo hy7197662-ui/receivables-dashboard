@@ -151,3 +151,6 @@ html.cb-no-cash #rx-tabbar .fb-grp.cb-cash-grp{display:none!important}
 #rx-tabbar.fb-on .fb-more button[data-go="cash"]{display:none!important}
 .cb-cih-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.cb-cih-acts .cb-cih-x{margin:0}
 .cb-cih-o{padding:9px 18px;border:1px solid #5B63F0;border-radius:10px;background:#fff;color:#2B2A8F;font:600 .95rem Inter,system-ui,sans-serif;cursor:pointer}
+
+.cb-cih-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 4px}.cb-cih-two div{border:1px solid #E3E6F3;border-top:3px solid #6CC25F;border-radius:12px;padding:10px 12px;background:#F6FBF5}
+.cb-cih-two small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4B5563}.cb-cih-two b{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;color:#1E1A5C}
