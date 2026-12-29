@@ -569,6 +569,12 @@ const CB_CFG = {
     for (const c of myCos()) { const r = { c }; let any = false; for (const k of CURS) { const x = stats(c, k, d).cl; r[k] = x; T[k] += x; if (x || cfg.opening[c + '|' + k]) any = true; } if (any) rows.push(r); }
     return { d, rows, T: { AED: r2(T.AED), USD: r2(T.USD) } };
   }
+  // Details (Yasin 29 Dec "all the detail under CASH IN HAND"): opens the full Cash book page on its All companies tab; a company row there opens that company's book
+  function openBook() {
+    const b = document.querySelector('#rx-tabbar button[data-go="cash"]'); if (umode) setMode(false);
+    if (me && myCos().length) { tab = 'all'; draw(); }
+    if (b) b.click(); window.scrollTo(0, 0);
+  }
   function cashDlg(kind) {
     const old = document.getElementById('cb-cih'); if (old) old.remove();
     const d = document.createElement('div'); d.id = 'cb-cih'; d.className = 'cb-dlg';
@@ -595,7 +601,7 @@ const CB_CFG = {
       const g = document.createElement('div'); g.className = 'fb-grp cb-cash-grp';
       const h = document.createElement('div'); h.className = 'fb-head'; h.setAttribute('aria-hidden', 'true'); 'CASH IN HAND'.split('').forEach((c) => { const sp = document.createElement('span'); sp.textContent = c === ' ' ? '\u00a0' : c; h.append(sp); });
       const row = document.createElement('div'); row.className = 'fb-row fb-rx';
-      [['AED', 'Cash - AED'], ['USD', 'Cash - USD'], ['det', 'Details']].forEach(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cb-cih-b'; b.innerHTML = ICO[k] + '<span>' + t + '</span>'; b.addEventListener('click', () => cashDlg(k)); row.append(b); });
+      [['AED', 'Cash - AED'], ['USD', 'Cash - USD'], ['det', 'Details']].forEach(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cb-cih-b'; b.innerHTML = ICO[k] + '<span>' + t + '</span>'; b.addEventListener('click', () => (k === 'det' ? openBook() : cashDlg(k))); row.append(b); });
       g.append(h, row);
       const rxg = panel.querySelector('.fb-grp'); if (rxg) rxg.after(g); else panel.append(g);
       return true;
