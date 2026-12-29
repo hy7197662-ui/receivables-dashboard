@@ -138,3 +138,11 @@ html.cb-pjlim #project-card .pj-b[data-t="List"],html.cb-pjlim #project-dd-list,
 .cb-all{padding:2px 0 6px 24px!important;font-size:.85rem!important;color:#5B63F0}.cb-all b{font-weight:600}
 
 html.cb-no-dt #rx-tabbar button[data-go="dates"],html.cb-no-dt #dt-card{display:none!important}
+
+/* CASH IN HAND box on Home (Yasin 29 Dec) */
+html.cb-no-rx #rx-tabbar .fb-grp.cb-cash-grp{display:grid!important}
+html.cb-no-cash #rx-tabbar .fb-grp.cb-cash-grp{display:none!important}
+#rx-tabbar .cb-cash-grp .fb-head span:nth-child(5){min-width:.4em}
+.cb-cih-big{font-size:2rem;font-weight:600;font-variant-numeric:tabular-nums;color:#1E1A5C;margin:6px 0 14px}
+.cb-dlgb.cb-cih-wide{width:min(560px,100%)}.cb-cih-t td,.cb-cih-t th{padding:6px 8px}
+.cb-cih-x{display:block;margin:14px 0 0 auto;padding:9px 22px;border:0;border-radius:10px;background:#5B63F0;color:#fff;font:600 .95rem Inter,system-ui,sans-serif;cursor:pointer}

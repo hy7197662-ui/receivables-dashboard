@@ -563,5 +563,44 @@ const CB_CFG = {
       if (admin) subs.push(S.watch('users', null, (rows) => { users = rows.map((r) => Object.assign({ id: r.id }, r.data)).sort((a, b) => String(a.name).localeCompare(String(b.name))); if (tab === 'set' || umode) drawSet(); }, failed));
       draw();
   }
+  // CASH IN HAND box on Home (Yasin 29 Dec): same framed style as RECEIVABLES, buttons Cash - AED, Cash - USD, Details (cash per company, today)
+  function cashNow() {
+    const d = ymd(new Date()), rows = []; const T = { AED: 0, USD: 0 };
+    for (const c of myCos()) { const r = { c }; let any = false; for (const k of CURS) { const x = stats(c, k, d).cl; r[k] = x; T[k] += x; if (x || cfg.opening[c + '|' + k]) any = true; } if (any) rows.push(r); }
+    return { d, rows, T: { AED: r2(T.AED), USD: r2(T.USD) } };
+  }
+  function cashDlg(kind) {
+    const old = document.getElementById('cb-cih'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'cb-cih'; d.className = 'cb-dlg';
+    let body;
+    if (!me) body = '<p>Sign in on the Cash book page with your user ID or email to see the cash in hand.</p>';
+    else if (!myCos().length) body = '<p>No Cash book company is given to your login.</p>';
+    else {
+      const { d: day, rows, T } = cashNow();
+      if (kind === 'det') body = `<p>Closing cash today, ${esc(dmy(day))}, by company.</p><div class="cb-scroll"><table class="cb-t cb-cih-t"><thead><tr><th>Company</th><th class="n">AED</th><th class="n">USD</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.c)}</td><td class="n">${fm(r.AED)}</td><td class="n">${fm(r.USD)}</td></tr>`).join('')}<tr class="cb-tot"><td>TOTAL</td><td class="n">${fm(T.AED)}</td><td class="n">${fm(T.USD)}</td></tr></tbody></table></div>`;
+      else body = `<p>Total cash in hand today, ${esc(dmy(day))}, all your companies.</p><div class="cb-cih-big">${kind} ${fm(T[kind])}</div>`;
+    }
+    d.innerHTML = `<div class="cb-dlgb${kind === 'det' ? ' cb-cih-wide' : ''}"><h3>${kind === 'det' ? 'Cash in hand by company' : 'Cash in hand - ' + kind}</h3>${body}<button type="button" class="cb-cih-x" data-x>Close</button></div>`;
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+    document.body.append(d);
+  }
+  if (!SOLO) {
+    const ICO = {
+      AED: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 6h20v12H2V6zm2 2v8h16V8H4zm8 1.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM5 9h2v2H5V9zm12 4h2v2h-2v-2z"/></svg>',
+      USD: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 2h2v2.1c2 .3 3.5 1.6 3.7 3.4h-2.1c-.2-.9-1.1-1.5-2.6-1.5-1.6 0-2.5.7-2.5 1.7 0 1 .8 1.4 3 1.9 2.7.6 4.4 1.5 4.4 3.8 0 1.9-1.5 3.2-3.9 3.5V19h-2v-2.1c-2.3-.3-3.9-1.7-4-3.7h2.1c.2 1.1 1.3 1.8 2.9 1.8 1.7 0 2.7-.7 2.7-1.8 0-1-.8-1.5-3.1-2-2.6-.6-4.3-1.5-4.3-3.7 0-1.7 1.4-3 3.7-3.3V2z"/></svg>',
+      det: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4h18v16H3V4zm2 2v3h14V6H5zm0 5v3h6v-3H5zm8 0v3h6v-3h-6zm-8 5v2h6v-2H5zm8 0v2h6v-2h-6z"/></svg>' };
+    const put = () => {
+      const panel = document.querySelector('#rx-tabbar .fb-panel'); if (!panel) return false;
+      if (panel.querySelector('.cb-cash-grp')) return true;
+      const g = document.createElement('div'); g.className = 'fb-grp cb-cash-grp';
+      const h = document.createElement('div'); h.className = 'fb-head'; h.setAttribute('aria-hidden', 'true'); 'CASH IN HAND'.split('').forEach((c) => { const sp = document.createElement('span'); sp.textContent = c === ' ' ? '\u00a0' : c; h.append(sp); });
+      const row = document.createElement('div'); row.className = 'fb-row fb-rx';
+      [['AED', 'Cash - AED'], ['USD', 'Cash - USD'], ['det', 'Details']].forEach(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cb-cih-b'; b.innerHTML = ICO[k] + '<span>' + t + '</span>'; b.addEventListener('click', () => cashDlg(k)); row.append(b); });
+      g.append(h, row);
+      const rxg = panel.querySelector('.fb-grp'); if (rxg) rxg.after(g); else panel.append(g);
+      return true;
+    };
+    if (!put()) { let n = 0; const t = setInterval(() => { if (put() || ++n > 100) clearInterval(t); }, 100); }
+  }
   setType('R'); start();
 })();
