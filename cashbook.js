@@ -580,8 +580,8 @@ const CB_CFG = {
       if (kind === 'det') body = `<p>Closing cash today, ${esc(dmy(day))}, by company.</p><div class="cb-scroll"><table class="cb-t cb-cih-t"><thead><tr><th>Company</th><th class="n">AED</th><th class="n">USD</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(r.c)}</td><td class="n">${fm(r.AED)}</td><td class="n">${fm(r.USD)}</td></tr>`).join('')}<tr class="cb-tot"><td>TOTAL</td><td class="n">${fm(T.AED)}</td><td class="n">${fm(T.USD)}</td></tr></tbody></table></div>`;
       else body = `<p>Total cash in hand today, ${esc(dmy(day))}, all your companies.</p><div class="cb-cih-big">${kind} ${fm(T[kind])}</div>`;
     }
-    d.innerHTML = `<div class="cb-dlgb${kind === 'det' ? ' cb-cih-wide' : ''}"><h3>${kind === 'det' ? 'Cash in hand by company' : 'Cash in hand - ' + kind}</h3>${body}<button type="button" class="cb-cih-x" data-x>Close</button></div>`;
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+    d.innerHTML = `<div class="cb-dlgb${kind === 'det' ? ' cb-cih-wide' : ''}"><h3>${kind === 'det' ? 'Cash in hand by company' : 'Cash in hand - ' + kind}</h3>${body}<div class="cb-cih-acts"><button type="button" class="cb-cih-o" data-open>Open Cash book</button><button type="button" class="cb-cih-x" data-x>Close</button></div></div>`;
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); else if (e.target.closest('[data-open]')) { d.remove(); const b = document.querySelector('#rx-tabbar button[data-go="cash"]'); if (b) b.click(); } });
     document.body.append(d);
   }
   if (!SOLO) {

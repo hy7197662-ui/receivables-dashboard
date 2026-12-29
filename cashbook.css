@@ -146,3 +146,8 @@ html.cb-no-cash #rx-tabbar .fb-grp.cb-cash-grp{display:none!important}
 .cb-cih-big{font-size:2rem;font-weight:600;font-variant-numeric:tabular-nums;color:#1E1A5C;margin:6px 0 14px}
 .cb-dlgb.cb-cih-wide{width:min(560px,100%)}.cb-cih-t td,.cb-cih-t th{padding:6px 8px}
 .cb-cih-x{display:block;margin:14px 0 0 auto;padding:9px 22px;border:0;border-radius:10px;background:#5B63F0;color:#fff;font:600 .95rem Inter,system-ui,sans-serif;cursor:pointer}
+
+/* Yasin 29 Dec: Cash book pill removed from Home; the page opens from the CASH IN HAND pop-ups (button kept hidden so its click still works) */
+#rx-tabbar.fb-on .fb-more button[data-go="cash"]{display:none!important}
+.cb-cih-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.cb-cih-acts .cb-cih-x{margin:0}
+.cb-cih-o{padding:9px 18px;border:1px solid #5B63F0;border-radius:10px;background:#fff;color:#2B2A8F;font:600 .95rem Inter,system-ui,sans-serif;cursor:pointer}
